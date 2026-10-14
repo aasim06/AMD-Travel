@@ -33,6 +33,8 @@ import {
   Car,
   FileText,
   MapPin,
+  Check,
+  X,
 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -262,20 +264,39 @@ function DateRangePicker({
   const containerRef = useRef<HTMLDivElement>(null);
   const [dropCoords, setDropCoords] = useState<{ top: number; left: number } | null>(null);
 
-  // Temp state for Kiwi-style: only apply on "Set dates" confirm
+  // Temp state: only committed to parent when user clicks "Done"
   const [tempDept, setTempDept] = useState(dept);
   const [tempRet, setTempRet] = useState(ret);
 
   // Sync temp state when modal opens
   useEffect(() => {
-    if (open) { setTempDept(dept); setTempRet(ret); setPicking("dept"); }
+    if (open) {
+      setTempDept(dept);
+      setTempRet(ret);
+      setPicking("dept");
+    }
   }, [open, dept, ret]);
 
-  const deptDate    = dept     ? parseISO(dept)    : undefined;
-  const retDate     = ret      ? parseISO(ret)      : undefined;
+  const deptDate     = dept     ? parseISO(dept)     : undefined;
+  const retDate      = ret      ? parseISO(ret)      : undefined;
   const tempDeptDate = tempDept ? parseISO(tempDept) : undefined;
   const tempRetDate  = tempRet  ? parseISO(tempRet)  : undefined;
-  const today       = new Date(new Date().setHours(0, 0, 0, 0));
+  const today        = new Date(new Date().setHours(0, 0, 0, 0));
+
+  const isDoneDisabled = isRound ? (!tempDept || !tempRet) : !tempDept;
+
+  const handleDone = useCallback(() => {
+    if (isDoneDisabled) return;
+    if (tempDept) onDeptChange(tempDept);
+    if (isRound && tempRet) onRetChange(tempRet);
+    setOpen(false);
+  }, [isDoneDisabled, tempDept, tempRet, isRound, onDeptChange, onRetChange]);
+
+  const handleCancel = useCallback(() => {
+    setTempDept(dept);
+    setTempRet(ret);
+    setOpen(false);
+  }, [dept, ret]);
 
   // Position the portal dropdown anchored to the button
   const reposition = useCallback(() => {
@@ -301,13 +322,14 @@ function DateRangePicker({
         // also check portal content
         const portal = document.getElementById("date-picker-portal");
         if (portal && portal.contains(e.target as Node)) return;
-        setOpen(false);
-        setPicking("dept");
+        handleCancel();
       }
     }
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, []);
+    if (open) {
+      document.addEventListener("mousedown", onDown);
+      return () => document.removeEventListener("mousedown", onDown);
+    }
+  }, [open, handleCancel]);
 
   function handleOpen() {
     setPicking("dept");
@@ -319,23 +341,26 @@ function DateRangePicker({
     const iso = format(day, "yyyy-MM-dd");
 
     if (!isRound) {
-      onDeptChange(iso);
-      setOpen(false);
+      // One-way: select date in temp state, wait for Done button
+      setTempDept(iso);
       return;
     }
 
     if (picking === "dept") {
       setTempDept(iso);
-      if (tempRetDate && day >= tempRetDate) setTempRet("");
+      if (tempRetDate && day > tempRetDate) {
+        setTempRet("");
+      }
       setPicking("ret");
     } else {
+      // picking === "ret"
       if (tempDeptDate && day < tempDeptDate) {
         setTempDept(iso);
         setTempRet("");
         setPicking("ret");
       } else {
         setTempRet(iso);
-        setPicking("dept");
+        // Date is selected in temp state — no auto-close, only commit on Done button click
       }
     }
   }
@@ -354,9 +379,9 @@ function DateRangePicker({
   // Custom modifiers for range highlighting
   const modifiers: Record<string, Date | Date[] | { after: Date; before: Date }> = {};
   const modifiersClassNames: Record<string, string> = {};
-  const dFrom = isRound ? tempDeptDate : deptDate;
-  const dTo   = isRound ? tempRetDate  : retDate;
-  if (dFrom && dTo) {
+  const dFrom = tempDeptDate || deptDate;
+  const dTo   = isRound ? (tempRetDate || retDate) : undefined;
+  if (dFrom && dTo && dFrom <= dTo) {
     modifiers.range_start  = dFrom;
     modifiers.range_end    = dTo;
     modifiers.range_middle = { after: dFrom, before: dTo };
@@ -368,24 +393,26 @@ function DateRangePicker({
     modifiersClassNames.range_start = "!bg-primary !text-primary-foreground rounded-lg";
   }
 
+  const nights = useMemo(() => {
+    if (!tempDeptDate || !tempRetDate || tempRetDate < tempDeptDate) return 0;
+    const diff = tempRetDate.getTime() - tempDeptDate.getTime();
+    return Math.round(diff / (1000 * 60 * 60 * 24));
+  }, [tempDeptDate, tempRetDate]);
+
   const dropdown = open ? createPortal(
     <>
-      {/* Mobile bottom sheet backdrop */}
+      {/* Backdrop: z-[99998] sits above "Modify journey" modal (z-[9999]) but below calendar portal (z-[99999]) */}
       <div
-        className="fixed inset-0 z-[9998] bg-black/50 backdrop-blur-xs sm:hidden"
-        onClick={() => setOpen(false)}
-      />
-
-      {/* Desktop backdrop */}
-      <div
-        className="fixed inset-0 z-[9998] hidden sm:block"
-        onClick={() => setOpen(false)}
+        className="fixed inset-0 z-[99998] bg-black/30 backdrop-blur-[1px]"
+        onClick={handleCancel}
       />
 
       {/* Calendar Modal / Sheet */}
       <div
         id="date-picker-portal"
         data-lenis-prevent
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
         className={
           isMobile
             ? "fixed left-0 right-0 bottom-0 z-[99999] bg-white rounded-t-3xl shadow-2xl flex flex-col animate-in slide-in-from-bottom duration-300 max-h-[95dvh]"
@@ -395,10 +422,11 @@ function DateRangePicker({
           isMobile
             ? {}
             : {
-                top: dropCoords ? Math.min(dropCoords.top, window.innerHeight - 440) : "50%",
+                top: dropCoords ? Math.max(16, Math.min(dropCoords.top, window.innerHeight - 490)) : "50%",
                 left: dropCoords ? Math.max(16, Math.min(dropCoords.left, window.innerWidth - (isRound ? 620 : 340))) : "50%",
                 transform: dropCoords ? undefined : "translate(-50%, -50%)",
                 width: isRound ? "min(620px, calc(100vw - 32px))" : "min(340px, calc(100vw - 32px))",
+                maxHeight: "min(520px, calc(100vh - 32px))",
               }
         }
       >
@@ -406,7 +434,20 @@ function DateRangePicker({
         {isMobile && (
           <div className="px-4 pt-4 pb-3 border-b border-slate-100 shrink-0">
             {/* Drag handle */}
-            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
+            <div className="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-3" />
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-sm font-bold text-slate-800 font-heading">
+                {isRound ? "Select dates" : "Select date"}
+              </span>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="h-7 w-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                title="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
             {/* Date range input row */}
             <div className="flex items-center gap-2 p-3 rounded-2xl border border-primary/30 bg-primary/5">
               <CalendarDays className="h-4 w-4 text-primary shrink-0" />
@@ -434,12 +475,15 @@ function DateRangePicker({
               {(tempDept || tempRet) && (
                 <button
                   type="button"
-                  onClick={() => { setTempDept(""); setTempRet(""); setPicking("dept"); }}
+                  onClick={() => {
+                    setTempDept("");
+                    setTempRet("");
+                    setPicking("dept");
+                  }}
                   className="h-6 w-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
+                  title="Clear"
                 >
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
-                    <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
-                  </svg>
+                  <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
@@ -450,36 +494,59 @@ function DateRangePicker({
           </div>
         )}
 
-        {/* Desktop: Hint bar for round-trip */}
-        {!isMobile && isRound && (
-          <div className="flex items-center gap-2 px-3 pt-2 pb-2 border-b border-slate-100 mb-2">
+        {/* Desktop: Hint bar for round-trip or single trip + Close button */}
+        {!isMobile && (
+          <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2.5 border-b border-slate-100 shrink-0">
+            {isRound ? (
+              <div className="flex-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPicking("dept")}
+                  className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                    picking === "dept"
+                      ? "bg-primary/5 border-primary text-primary shadow-xs"
+                      : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider opacity-70">Depart</span>
+                  <span className="font-bold">{tempDeptDate ? format(tempDeptDate, "EEE, MMM d") : "Select date"}</span>
+                </button>
+                <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <button
+                  type="button"
+                  onClick={() => setPicking("ret")}
+                  className={`flex-1 flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                    picking === "ret"
+                      ? "bg-primary/5 border-primary text-primary shadow-xs"
+                      : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider opacity-70">Return</span>
+                  <span className="font-bold">{tempRetDate ? format(tempRetDate, "EEE, MMM d") : "Select date"}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <CalendarDays className="h-4 w-4 text-primary" />
+                <span>Select Departure Date</span>
+              </div>
+            )}
             <button
               type="button"
-              onClick={() => setPicking("dept")}
-              className={`flex-1 text-center py-2 rounded-xl text-xs font-semibold transition-colors ${
-                picking === "dept" ? "bg-primary text-primary-foreground shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
+              onClick={handleCancel}
+              className="h-8 w-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+              title="Close calendar"
             >
-              {deptDate ? format(deptDate, "EEE, MMM d") : "Departure"}
-            </button>
-            <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-            <button
-              type="button"
-              onClick={() => setPicking("ret")}
-              className={`flex-1 text-center py-2 rounded-xl text-xs font-semibold transition-colors ${
-                picking === "ret" ? "bg-primary text-primary-foreground shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {retDate ? format(retDate, "EEE, MMM d") : "Return"}
+              <X className="h-4 w-4" />
             </button>
           </div>
         )}
 
         {/* Calendar */}
-        <div className={isMobile ? "flex-1 min-h-0 overflow-y-auto overscroll-contain p-3" : "p-3"} style={isMobile ? { WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" } : {}}>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3" style={{ WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
           <Calendar
             mode="single"
-            selected={isRound ? (picking === "dept" ? tempDeptDate : tempRetDate) : deptDate}
+            selected={isRound ? (picking === "dept" ? tempDeptDate : tempRetDate) : tempDeptDate}
             onSelect={handleDayClick}
             disabled={(d) => d < today}
             numberOfMonths={isMobile ? 2 : (isRound ? 2 : 1)}
@@ -489,30 +556,61 @@ function DateRangePicker({
           />
         </div>
 
-        {/* Mobile footer: Cancel + Set dates */}
-        {isMobile && (
-          <div className="px-4 py-4 border-t border-slate-100 bg-white flex items-center gap-3 shrink-0 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]">
+        {/* Footer actions for BOTH Desktop and Mobile */}
+        <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/80 backdrop-blur-xs flex items-center justify-between gap-3 shrink-0 shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
+          <div className="flex items-center gap-2 min-w-0">
+            {isRound ? (
+              <div className="text-xs font-medium text-slate-600 truncate">
+                {tempDeptDate && tempRetDate ? (
+                  <span>
+                    <strong className="text-slate-900 font-semibold">{format(tempDeptDate, "MMM d")}</strong>
+                    {" — "}
+                    <strong className="text-slate-900 font-semibold">{format(tempRetDate, "MMM d")}</strong>
+                    {nights > 0 && (
+                      <span className="text-slate-500 ml-1.5 font-normal">
+                        ({nights} {nights === 1 ? "night" : "nights"})
+                      </span>
+                    )}
+                  </span>
+                ) : tempDeptDate ? (
+                  <span>
+                    <strong className="text-slate-900 font-semibold">{format(tempDeptDate, "MMM d")}</strong>
+                    <span className="text-primary ml-1.5 font-semibold">Select return date</span>
+                  </span>
+                ) : (
+                  <span className="text-slate-400">Select departure date</span>
+                )}
+              </div>
+            ) : (
+              <div className="text-xs font-medium text-slate-600 truncate">
+                {tempDeptDate ? (
+                  <strong className="text-slate-900 font-semibold">{format(tempDeptDate, "EEE, MMM d, yyyy")}</strong>
+                ) : (
+                  <span className="text-slate-400">Select departure date</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => { setTempDept(dept); setTempRet(ret); setOpen(false); }}
-              className="flex-1 h-12 rounded-2xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors"
+              onClick={handleCancel}
+              className="h-10 px-3.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-white hover:border-slate-300 transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (tempDept) onDeptChange(tempDept);
-                if (tempRet) onRetChange(tempRet);
-                setOpen(false);
-              }}
-              disabled={!tempDept}
-              className="flex-1 h-12 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-bold shadow-md shadow-primary/20 transition-all disabled:opacity-50"
+              onClick={handleDone}
+              disabled={isDoneDisabled}
+              className="h-10 px-5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold shadow-sm shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
             >
-              Set dates
+              <Check className="h-3.5 w-3.5" />
+              <span>{isRound && tempDept && !tempRet ? "Select return" : "Done"}</span>
             </button>
           </div>
-        )}
+        </div>
       </div>
     </>,
     document.body
@@ -563,10 +661,16 @@ function SingleDatePicker({
   minDate?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [tempDate, setTempDate] = useState(value);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dropCoords, setDropCoords] = useState<{ top: number; left: number } | null>(null);
 
+  useEffect(() => {
+    if (open) setTempDate(value);
+  }, [open, value]);
+
   const selectedDate = value ? parseISO(value) : undefined;
+  const tempParsed = tempDate ? parseISO(tempDate) : undefined;
   const minParsed = minDate ? parseISO(minDate) : new Date(new Date().setHours(0, 0, 0, 0));
 
   const [isMobile, setIsMobile] = useState(false);
@@ -599,17 +703,29 @@ function SingleDatePicker({
     };
   }, [open, reposition]);
 
+  const handleCancel = useCallback(() => {
+    setTempDate(value);
+    setOpen(false);
+  }, [value]);
+
+  const handleDone = useCallback(() => {
+    if (tempDate) onChange(tempDate);
+    setOpen(false);
+  }, [tempDate, onChange]);
+
   useEffect(() => {
     function onDown(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         const target = e.target as HTMLElement;
         if (target.closest("#single-date-picker-portal") || target.closest(".rdp")) return;
-        setOpen(false);
+        handleCancel();
       }
     }
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, []);
+    if (open) {
+      document.addEventListener("mousedown", onDown);
+      return () => document.removeEventListener("mousedown", onDown);
+    }
+  }, [open, handleCancel]);
 
   const displayLabel = selectedDate ? format(selectedDate, "EEE, MMM d") : "Select date";
 
@@ -632,52 +748,73 @@ function SingleDatePicker({
 
       {open && dropCoords && createPortal(
         <>
-          {isMobile && (
-            <div
-              className="fixed inset-0 z-[99998] bg-black/40 backdrop-blur-xs sm:hidden"
-              onClick={() => setOpen(false)}
-            />
-          )}
+          <div
+            className="fixed inset-0 z-[99998] bg-black/30 backdrop-blur-[1px]"
+            onClick={handleCancel}
+          />
           <div
             id="single-date-picker-portal"
             onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
             className={
               isMobile
-                ? "fixed left-3 right-3 top-20 z-[99999] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-2xl p-3 animate-in fade-in-0 zoom-in-95 duration-150"
-                : "fixed z-[99999] bg-white rounded-2xl border border-slate-200 shadow-2xl p-3 animate-in fade-in-0 zoom-in-95 duration-150"
+                ? "fixed left-3 right-3 top-20 z-[99999] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 animate-in fade-in-0 zoom-in-95 duration-150"
+                : "fixed z-[99999] bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 animate-in fade-in-0 zoom-in-95 duration-150"
             }
             style={
               isMobile
                 ? {}
                 : {
-                    top: dropCoords.top,
+                    top: Math.max(16, Math.min(dropCoords.top, window.innerHeight - 450)),
                     left: dropCoords.left,
                     minWidth: 580,
                   }
             }
           >
+            <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-primary" />
+                <span className="text-xs font-bold text-slate-800 font-heading">{label || "Select flight date"}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="h-7 w-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                title="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
             <Calendar
               mode="single"
-              selected={selectedDate}
+              selected={tempParsed}
               onSelect={(day) => {
                 if (day) {
-                  onChange(format(day, "yyyy-MM-dd"));
-                  setOpen(false);
+                  setTempDate(format(day, "yyyy-MM-dd"));
                 }
               }}
               numberOfMonths={isMobile ? 1 : 2}
               disabled={(d) => d < minParsed}
               initialFocus
             />
-            {isMobile && (
+            <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-600 font-medium truncate">
+                {tempParsed ? (
+                  <strong className="text-slate-900 font-semibold">{format(tempParsed, "EEE, MMM d, yyyy")}</strong>
+                ) : (
+                  <span className="text-slate-400">Select a date</span>
+                )}
+              </span>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
-                className="mt-3 w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition-colors"
+                onClick={handleDone}
+                disabled={!tempDate}
+                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold transition-all shadow-sm shadow-primary/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                Done
+                <Check className="h-3.5 w-3.5" />
+                <span>Done</span>
               </button>
-            )}
+            </div>
           </div>
         </>,
         document.body
