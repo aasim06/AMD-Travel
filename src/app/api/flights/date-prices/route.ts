@@ -3,7 +3,7 @@ try { dns.setDefaultResultOrder("ipv4first"); } catch { /* ignore */ }
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAmadeusToken, amadeusGet } from "@/lib/amadeus";
-import { prisma } from "@/lib/prisma";
+import { getEffectiveMarkupSettings } from "@/lib/markup-settings";
 
 // ─── Cache ────────────────────────────────────────────────────────────────────
 
@@ -107,30 +107,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
-  // ── Fetch Admin Profit Markup from PostgreSQL ─────────────────────────────
-  let markupType = "PERCENTAGE";
-  let markupValue = 5;
-  try {
-    const routeRule = await prisma.flightRoute.findFirst({
-      where: {
-        origin: origin.toUpperCase(),
-        destination: destination.toUpperCase(),
-        isActive: true,
-      },
-    });
-
-    if (routeRule && routeRule.markupPercentage > 0) {
-      markupType = "PERCENTAGE";
-      markupValue = routeRule.markupPercentage;
-    } else {
-      const typeSetting = await prisma.systemSetting.findUnique({ where: { key: "markup_type" } });
-      const valSetting  = await prisma.systemSetting.findUnique({ where: { key: "markup_value" } });
-      if (typeSetting?.value) markupType = typeSetting.value;
-      if (valSetting?.value)  markupValue = parseFloat(valSetting.value);
-    }
-  } catch (err) {
-    console.warn("[date-prices] Error fetching markup settings:", err);
-  }
+  // ── Fetch Admin Profit Markup (cached, with route-level override) ────────
+  const { markupType, markupValue } = await getEffectiveMarkupSettings(origin, destination);
 
   const isFlat = markupType === "FLAT" || markupType === "FIXED";
   const applyDateMarkup = (p: number | null): number | null => {

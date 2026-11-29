@@ -32,15 +32,20 @@ export async function POST(req: Request) {
 
     const generatedPnr = pnr || `AMD-${Math.floor(1000 + Math.random() * 9000)}`;
     const phoneNum = customerPhone || passengers?.[0]?.phone || "";
+    const cleanEmail =
+      typeof customerEmail === "string" && customerEmail.trim()
+        ? customerEmail.trim().toLowerCase()
+        : "";
+    const parsedAmount = Number.isFinite(Number(totalAmount)) ? Number(totalAmount) : 0;
 
-    // 1. Ensure or find User in Supabase
+    // 1. Ensure or find User in PostgreSQL
     let user;
-    if (customerEmail) {
+    if (cleanEmail) {
       user = await prisma.user.upsert({
-        where: { email: customerEmail },
+        where: { email: cleanEmail },
         update: { name: customerName || "Passenger", phone: phoneNum || undefined },
         create: {
-          email: customerEmail,
+          email: cleanEmail,
           name: customerName || "Passenger",
           phone: phoneNum || undefined,
           role: "CUSTOMER",
@@ -48,7 +53,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // 2. Create Booking in Supabase PostgreSQL
+    // 2. Create Booking in PostgreSQL
     const newBooking = await prisma.booking.create({
       data: {
         pnr: generatedPnr,
@@ -60,21 +65,21 @@ export async function POST(req: Request) {
         flightNumber: flightNumber || "EK-204",
         departureDate: new Date(departureDate || Date.now()),
         returnDate: returnDate ? new Date(returnDate) : null,
-        totalAmount: parseFloat(totalAmount),
+        totalAmount: parsedAmount,
         currency,
         status: "CONFIRMED",
         passengers: {
           create: passengers.map((p: any) => ({
             firstName: p.firstName || "John",
             lastName: p.lastName || "Doe",
-            email: p.email || customerEmail,
+            email: (p.email ? String(p.email).trim().toLowerCase() : "") || cleanEmail || null,
             passportNo: p.passportNo || `P${Math.floor(1000000 + Math.random() * 9000000)}`,
             type: p.type || "ADULT",
           })),
         },
         payment: {
           create: {
-            amount: parseFloat(totalAmount),
+            amount: parsedAmount,
             currency,
             gateway: "Stripe",
             transactionId: `TXN-${Date.now()}`,

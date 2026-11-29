@@ -4,7 +4,7 @@ try { dns.setDefaultResultOrder("ipv4first"); } catch { /* ignore */ }
 import { NextRequest, NextResponse } from "next/server";
 import { getAmadeusToken, amadeusFetch, amadeusPost } from "@/lib/amadeus";
 import type { FlightOffer, FlightSegment, Itinerary, TravelClass, Currency } from "@/types/flight";
-import { prisma } from "@/lib/prisma";
+import { getEffectiveMarkupSettings } from "@/lib/markup-settings";
 
 // Force IPv4 resolution
 async function safeLookup(hostname: string): Promise<string> {
@@ -481,30 +481,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: "At least 2 legs required for multi-city" }, { status: 400 });
   }
 
-  // ── Fetch Admin Profit Markup from PostgreSQL (with route-level override) ─
-  let markupType = "PERCENTAGE";
-  let markupValue = 5;
-  try {
-    const routeRule = await prisma.flightRoute.findFirst({
-      where: {
-        origin: origin.toUpperCase(),
-        destination: destination.toUpperCase(),
-        isActive: true,
-      },
-    });
-
-    if (routeRule && routeRule.markupPercentage > 0) {
-      markupType = "PERCENTAGE";
-      markupValue = routeRule.markupPercentage;
-    } else {
-      const typeSetting = await prisma.systemSetting.findUnique({ where: { key: "markup_type" } });
-      const valSetting  = await prisma.systemSetting.findUnique({ where: { key: "markup_value" } });
-      if (typeSetting?.value) markupType = typeSetting.value;
-      if (valSetting?.value)  markupValue = parseFloat(valSetting.value);
-    }
-  } catch (err) {
-    console.warn("[Amadeus Search] Error fetching markup settings:", err);
-  }
+  // ── Fetch Admin Profit Markup (cached, with route-level override) ────────
+  const { markupType, markupValue } = await getEffectiveMarkupSettings(origin, destination);
 
   // ── Cache check (includes markup settings so price updates are instant) ────
   const cacheKey = [

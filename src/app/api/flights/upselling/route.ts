@@ -4,7 +4,7 @@ try { dns.setDefaultResultOrder("ipv4first"); } catch { /* ignore */ }
 import { NextRequest, NextResponse } from "next/server";
 import { getAmadeusToken, amadeusPost } from "@/lib/amadeus";
 import type { FlightOffer, Currency, FlightSegment, Itinerary } from "@/types/flight";
-import { prisma } from "@/lib/prisma";
+import { getGlobalMarkupSettings } from "@/lib/markup-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -127,17 +127,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Fetch Admin Profit Markup
-    let markupType = "PERCENTAGE";
-    let markupValue = 5;
-    try {
-      const typeSetting = await prisma.systemSetting.findUnique({ where: { key: "markup_type" } });
-      const valSetting = await prisma.systemSetting.findUnique({ where: { key: "markup_value" } });
-      if (typeSetting?.value) markupType = typeSetting.value;
-      if (valSetting?.value) markupValue = parseFloat(valSetting.value);
-    } catch {
-      /* use default */
-    }
+    // Fetch Admin Profit Markup (cached)
+    const { markupType, markupValue } = await getGlobalMarkupSettings();
 
     // Call Amadeus Upselling API
     let token: string;

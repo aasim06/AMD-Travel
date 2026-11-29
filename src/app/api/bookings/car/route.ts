@@ -37,6 +37,12 @@ export async function POST(req: Request) {
       );
     }
 
+    const cleanCustomerEmail =
+      typeof customerEmail === "string" && customerEmail.trim()
+        ? customerEmail.trim().toLowerCase()
+        : "";
+    const parsedTotalAmount = Number.isFinite(Number(totalAmount)) ? Number(totalAmount) : 0;
+
     // Generate unique car booking PNR code
     const generatedPnr = `AMD-CAR-${Math.floor(10000 + Math.random() * 90000)}`;
 
@@ -61,7 +67,7 @@ export async function POST(req: Request) {
     sendCarBookingNotification({
       pnrNumber: generatedPnr,
       customerName,
-      customerEmail,
+      customerEmail: cleanCustomerEmail || undefined,
       customerPhone,
       carName,
       carCategory: carCategory || "Standard",
@@ -70,19 +76,19 @@ export async function POST(req: Request) {
       pickupDate: new Date(pickupDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
       dropoffDate: new Date(dropoffDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
       totalDays,
-      totalAmount,
+      totalAmount: parsedTotalAmount,
       currency,
       status: "CONFIRMED",
     }).catch((emailErr) => console.error("[Car Email Async Error]:", emailErr));
 
     // 1. Ensure User exists or is created in PostgreSQL
     let user;
-    if (customerEmail) {
+    if (cleanCustomerEmail) {
       user = await prisma.user.upsert({
-        where: { email: customerEmail },
+        where: { email: cleanCustomerEmail },
         update: { name: customerName, phone: customerPhone },
         create: {
-          email: customerEmail,
+          email: cleanCustomerEmail,
           name: customerName,
           phone: customerPhone,
           role: "CUSTOMER",
@@ -107,7 +113,7 @@ export async function POST(req: Request) {
         flightNumber: `${carCategory || "SUV"} (${totalDays} Days)`,
         departureDate: new Date(pickupDate),
         returnDate: new Date(dropoffDate),
-        totalAmount: parseFloat(totalAmount),
+        totalAmount: parsedTotalAmount,
         currency: currency || "EUR",
         status: "CONFIRMED",
         passengers: {
@@ -115,7 +121,7 @@ export async function POST(req: Request) {
             {
               firstName,
               lastName,
-              email: customerEmail || null,
+              email: cleanCustomerEmail || null,
               phone: customerPhone || null,
               passportNo: driverLicense || null,
               type: "PRIMARY_DRIVER",
@@ -124,7 +130,7 @@ export async function POST(req: Request) {
         },
         payment: {
           create: {
-            amount: parseFloat(totalAmount),
+            amount: parsedTotalAmount,
             currency: currency || "EUR",
             gateway: "Pay on Arrival / WhatsApp",
             transactionId: `CAR-RESERVATION-${Date.now()}`,

@@ -33,6 +33,12 @@ export async function POST(req: Request) {
       );
     }
 
+    const cleanCustomerEmail =
+      typeof customerEmail === "string" && customerEmail.trim()
+        ? customerEmail.trim().toLowerCase()
+        : "";
+    const parsedTotalAmount = Number.isFinite(Number(totalAmount)) ? Number(totalAmount) : 0;
+
     // Generate unique Umrah PNR reference code
     const generatedPnr = `AMD-UMRAH-${Math.floor(10000 + Math.random() * 90000)}`;
 
@@ -53,26 +59,26 @@ export async function POST(req: Request) {
     sendUmrahBookingNotification({
       pnrNumber: generatedPnr,
       customerName,
-      customerEmail,
+      customerEmail: cleanCustomerEmail || undefined,
       customerPhone,
       packageTitle,
       packageCategory: packageCategory || "Standard",
       departureCity: departureCity || "Frankfurt, Germany",
       departureDate: new Date(departureDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
       totalPilgrims,
-      totalAmount,
+      totalAmount: parsedTotalAmount,
       currency,
       status: "CONFIRMED",
     }).catch((emailErr) => console.error("[Umrah Email Async Error]:", emailErr));
 
     // 1. Ensure User exists or is created in PostgreSQL
     let user;
-    if (customerEmail) {
+    if (cleanCustomerEmail) {
       user = await prisma.user.upsert({
-        where: { email: customerEmail },
+        where: { email: cleanCustomerEmail },
         update: { name: customerName, phone: customerPhone },
         create: {
-          email: customerEmail,
+          email: cleanCustomerEmail,
           name: customerName,
           phone: customerPhone,
           role: "CUSTOMER",
@@ -96,7 +102,7 @@ export async function POST(req: Request) {
         airline: "AMD Global Umrah Services",
         flightNumber: `${packageCategory || "Umrah Package"} (${totalPilgrims} Pilgrims)`,
         departureDate: new Date(departureDate),
-        totalAmount: parseFloat(totalAmount),
+        totalAmount: parsedTotalAmount,
         currency: currency || "EUR",
         status: "CONFIRMED",
         passengers: {
@@ -104,7 +110,7 @@ export async function POST(req: Request) {
             {
               firstName,
               lastName,
-              email: customerEmail || null,
+              email: cleanCustomerEmail || null,
               phone: customerPhone || null,
               passportNo: passportNo || null,
               type: "PRIMARY_PILGRIM",
@@ -113,7 +119,7 @@ export async function POST(req: Request) {
         },
         payment: {
           create: {
-            amount: parseFloat(totalAmount),
+            amount: parsedTotalAmount,
             currency: currency || "EUR",
             gateway: "Pay on Arrival / WhatsApp",
             transactionId: `UMRAH-RESERVATION-${Date.now()}`,

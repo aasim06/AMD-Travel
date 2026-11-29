@@ -97,10 +97,19 @@ export async function PATCH(req: Request) {
       );
     }
 
+    const normalizedStatus = String(status).trim().toUpperCase();
+    const validStatuses = ["CONFIRMED", "PENDING", "CANCELLED", "COMPLETED"] as const;
+    if (!validStatuses.includes(normalizedStatus as (typeof validStatuses)[number])) {
+      return NextResponse.json(
+        { success: false, error: `Invalid booking status: ${status}` },
+        { status: 400 }
+      );
+    }
+
     const updated = await prisma.booking.update({
       where: { id },
       data: {
-        status: status.toUpperCase(),
+        status: normalizedStatus as (typeof validStatuses)[number],
       },
       include: {
         passengers: true,

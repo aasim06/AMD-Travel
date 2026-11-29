@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { invalidateMarkupCache } from "@/lib/markup-settings";
 
 export async function GET() {
   try {
@@ -55,9 +56,11 @@ export async function POST(req: Request) {
       create: { id: "markup_value", key: "markup_value", value: String(markupValue) },
     });
 
+    invalidateMarkupCache();
+
     return NextResponse.json({
       success: true,
-      message: "Admin Markup & Profit Settings updated successfully in Supabase PostgreSQL!",
+      message: "Admin Markup & Profit Settings updated successfully in PostgreSQL!",
       data: { markupType, markupValue: parseFloat(String(markupValue)) },
     });
   } catch (error: any) {

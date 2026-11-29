@@ -245,10 +245,12 @@ export async function POST(request: NextRequest) {
 
     const departureIso = depSeg?.departure?.at ? new Date(depSeg.departure.at) : new Date();
     const returnIso = arrSeg?.arrival?.at ? new Date(arrSeg.arrival.at) : null;
-    const finalAmount = selectedPrice ? parseFloat(String(selectedPrice)) : parseFloat(String(currentOfferObj.price?.total || "550"));
+    const rawAmount = selectedPrice ? Number(selectedPrice) : Number(currentOfferObj.price?.total || 550);
+    const finalAmount = Number.isFinite(rawAmount) ? rawAmount : 550;
     const finalCurrency = currentOfferObj.price?.currency || "USD";
 
-    const customerEmail = contactAny?.email || travelerList[0]?.email || "customer@amdglobaltravel.com";
+    const rawCustomerEmail = contactAny?.email || travelerList[0]?.email || "customer@amdglobaltravel.com";
+    const customerEmail = String(rawCustomerEmail).trim().toLowerCase();
     const customerName = travelerList[0]
       ? `${travelerList[0].firstName || travelerList[0].name?.firstName || ""} ${travelerList[0].lastName || travelerList[0].name?.lastName || ""}`.trim()
       : (contactAny.firstName ? `${contactAny.firstName} ${contactAny.lastName}` : "Customer");
