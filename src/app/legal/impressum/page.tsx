@@ -61,7 +61,11 @@ const SECTIONS = [
       },
       {
         subtitle: "IATA-Akkreditierung (IATA Accreditation)",
-        text: "Akkreditierte IATA-Reiseagentur (International Air Transport Association Accredited Agent) für autorisierte Flugreservierungen und GDS-Ticketierung.",
+        text: `Akkreditierte IATA-Reiseagentur (#${siteConfig.company.iataNumber}) — International Air Transport Association Accredited Agent für autorisierte Flugreservierungen und GDS-Ticketierung.`,
+      },
+      {
+        subtitle: "Masar / Nusuk Zulassung (Official Umrah Authorization)",
+        text: `Autorisierter Umrah-Reiseveranstalter auf dem offiziellen Portal des saudischen Ministeriums für Hadsch und Umrah (masar.nusuk.sa) — Agent-ID: ${siteConfig.company.nusukMasarId} (Frankfurt am Main, Deutschland).`,
       },
     ],
   },
@@ -166,15 +170,23 @@ export default function ImpressumPage() {
 
           <div className="flex flex-wrap gap-4 text-xs text-white/40">
             <span>
-              Company: <span className="text-white/70 font-medium">AMD Mobility Solutions UG</span>
+              Company: <span className="text-white/70 font-medium">{siteConfig.company.legalName}</span>
             </span>
             <span>·</span>
             <span>
-              Register: <span className="text-white/70 font-medium">HRB 144523</span>
+              Register: <span className="text-white/70 font-medium">{siteConfig.company.commercialRegister}</span>
             </span>
             <span>·</span>
             <span>
-              USt-IdNr.: <span className="text-white/70 font-medium">DE4651 13492</span>
+              USt-IdNr.: <span className="text-white/70 font-medium">{siteConfig.company.vatId}</span>
+            </span>
+            <span>·</span>
+            <span>
+              IATA: <span className="text-white/70 font-medium">#{siteConfig.company.iataNumber}</span>
+            </span>
+            <span>·</span>
+            <span>
+              Masar Nusuk: <span className="text-white/70 font-medium">ID {siteConfig.company.nusukMasarId}</span>
             </span>
             <span>·</span>
             <span>
@@ -235,7 +247,10 @@ export default function ImpressumPage() {
                   <strong>USt-IdNr.:</strong> DE4651 13492
                 </p>
                 <p>
-                  <strong>IATA-Akkreditierung:</strong> Offiziell lizensierte IATA-Agentur (Accredited Agent)
+                  <strong>IATA-Akkreditierung:</strong> Offiziell lizensierte IATA-Agentur (#{siteConfig.company.iataNumber})
+                </p>
+                <p>
+                  <strong>Masar / Nusuk Umrah-ID:</strong> {siteConfig.company.nusukMasarId} (masar.nusuk.sa · Saudi Ministry of Hajj &amp; Umrah)
                 </p>
                 <p>
                   <strong>Sitz der Gesellschaft:</strong> Kaiserstraße 61, 60329 Frankfurt am Main, Deutschland

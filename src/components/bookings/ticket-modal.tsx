@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Plane, User, Printer, ShieldCheck, CheckCircle2, Globe, Package, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IataLogo } from "@/components/ui/iata-badge";
+import { siteConfig } from "@/config/site";
 
 export interface BookingTicketData {
   id: string;
@@ -69,7 +70,9 @@ export function TicketModal({ open, onOpenChange, booking }: TicketModalProps) {
             </p>
             <div className="bg-white px-2 py-0.5 rounded-md border border-slate-200 shadow-2xs hidden sm:flex items-center gap-1.5 ml-1">
               <IataLogo className="h-3.5 w-auto" />
-              <span className="text-[10px] font-extrabold text-[#004E81]">Accredited</span>
+              <span className="text-[10px] font-extrabold text-[#004E81]">
+                Accredited · #{siteConfig.company.iataNumber}
+              </span>
             </div>
           </div>
           <Button
@@ -244,7 +247,9 @@ export function TicketModal({ open, onOpenChange, booking }: TicketModalProps) {
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="h-5 w-5 text-emerald-500 shrink-0" />
               <div>
-                <p className="text-xs font-bold text-foreground">Verified & Confirmed Booking</p>
+                <p className="text-xs font-bold text-foreground">
+                  Verified & Confirmed Booking · {siteConfig.company.legalName}
+                </p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   Total Paid: <span className="font-bold text-foreground">{booking.details.totalAmount}</span>
                   {" · "}Booked {booking.bookingDate}

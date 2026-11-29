@@ -19,7 +19,8 @@ export const siteConfig = {
   contact: {
     email: "team@amdglobal.org",
     phone: "+49 69 94548001",
-    whatsapp: "+496994548001", // digits only, for wa.me links
+    whatsapp: "491797296856", // digits only, for wa.me links
+    whatsappDisplay: "+49 179 7296856",
     address: {
       line1: "Kaiserstraße 61",
       city: "Frankfurt am Main",
@@ -80,6 +81,9 @@ export const siteConfig = {
     commercialRegister: "HRB 144523",
     registerCourt: "Amtsgericht Frankfurt am Main",
     vatId: "DE4651 13492", // USt-IdNr.
+    iataNumber: "DE-892140",
+    nusukMasarId: "1010017",
+    nusukMasarUrl: "https://masar.nusuk.sa",
   },
 
   payments: {

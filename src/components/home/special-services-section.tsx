@@ -15,6 +15,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useCurrency } from "@/context/currency-context";
+import { NusukBadge } from "@/components/ui/nusuk-badge";
 
 export function SpecialServicesSection() {
   const { t } = useCurrency();
@@ -52,14 +53,12 @@ export function SpecialServicesSection() {
 
             <div>
               {/* Card Header & Badge */}
-              <div className="flex items-center justify-between gap-2.5 mb-5 sm:mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 mb-5 sm:mb-6">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0">
                   <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span>Umrah Special</span>
                 </div>
-                <span className="text-[11px] sm:text-xs font-semibold text-emerald-700 bg-emerald-100/60 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
-                  Exclusive Packages
-                </span>
+                <NusukBadge variant="pill" />
               </div>
 
               {/* Title & Subtitle */}
@@ -88,7 +87,7 @@ export function SpecialServicesSection() {
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide">Complete Visa &amp; Transport</h4>
-                    <p className="text-xs text-slate-600 mt-0.5">Hassle-free visa handling with private &amp; group ground transport.</p>
+                    <p className="text-xs text-slate-600 mt-0.5">Official Masar Nusuk Umrah visa handling with private &amp; group ground transport.</p>
                   </div>
                 </div>
 

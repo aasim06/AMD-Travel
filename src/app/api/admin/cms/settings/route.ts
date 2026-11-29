@@ -38,7 +38,7 @@ const DEFAULT_CMS_SETTINGS = {
   // Custom Quote Banner
   quoteTitle: "Get a Custom Flight & Travel Quote",
   quoteSubtitle: "Tell us your preferred dates, destinations, and budget — we'll arrange the best flight deals for your journey.",
-  whatsappNumber: "+4917972968560",
+  whatsappNumber: "+491797296856",
   contactEmail: "team@amdglobal.org",
 
   // Footer & Address

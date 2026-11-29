@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Construction, Plane, Moon, FileText, MessageCircle } from "lucide-react";
+import { siteConfig } from "@/config/site";
 
 const QUICK_LINKS = [
   { label: "Tour Deals", href: "/tour-deals", icon: Plane, desc: "Browse our travel packages" },
@@ -58,7 +59,7 @@ export default function NotFound() {
               Back to Home
             </Link>
             <a
-              href="https://wa.me/4917972968560"
+              href={`https://wa.me/${siteConfig.contact.whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm px-6 py-3 rounded-xl transition-colors"

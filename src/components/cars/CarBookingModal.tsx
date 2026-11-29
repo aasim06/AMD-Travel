@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { siteConfig } from "@/config/site";
 
 interface CarItem {
   id: string | number;
@@ -159,7 +160,7 @@ export function CarBookingModal({ car, isOpen, onClose }: CarBookingModalProps) 
     if (!bookingSuccess) return "#";
     const refPnr = bookingSuccess.pnr || "AMD-CAR-RESERVATION";
     const message = `Hi AMD Global Travel!\n\nI have created a Car Booking Reservation on your website.\n\n*Vehicle:* ${car.name} (${car.category})\n*Booking Ref (PNR):* ${refPnr}\n*Dates:* ${formatDate(pickup)} to ${formatDate(dropoff)} (${totalDays} Days)\n*Pickup Location:* ${pickupLocation}\n*Total Estimated:* €${totalAmount}\n*Driver Name:* ${customerName}\n*WhatsApp:* ${customerPhone}\n\nPlease confirm availability and details!`;
-    return `https://wa.me/4917972968560?text=${encodeURIComponent(message)}`;
+    return `https://wa.me/${siteConfig.contact.whatsapp}?text=${encodeURIComponent(message)}`;
   };
 
   return (

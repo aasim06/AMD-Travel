@@ -1,4 +1,5 @@
 import { ContactForm } from "@/components/contact/contact-form";
+import { siteConfig } from "@/config/site";
 import {
   Mail, Phone, MapPin, MessageCircle, Clock,
   ArrowRight, HeadphonesIcon, ShieldCheck, Zap,
@@ -200,8 +201,13 @@ export default function ContactPage() {
                   <p className="text-sm font-semibold text-slate-700">Kaiserstraße 61</p>
                   <p className="text-xs text-slate-400">60329 Frankfurt am Main, Germany</p>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    <span className="font-medium text-slate-700">AMD Mobility Solutions UG</span>
-                    <span className="block text-[10px] text-slate-400">HRB 144523 · USt-IdNr.: DE4651 13492</span>
+                    <span className="font-medium text-slate-700">{siteConfig.company.legalName}</span>
+                    <span className="block text-[10px] text-slate-400">
+                      {siteConfig.company.commercialRegister} · USt-IdNr.: {siteConfig.company.vatId}
+                    </span>
+                    <span className="block text-[10px] text-emerald-700 font-medium mt-0.5">
+                      IATA #{siteConfig.company.iataNumber} · Masar Nusuk #{siteConfig.company.nusukMasarId}
+                    </span>
                   </p>
                 </div>
                 <a href="https://maps.google.com/?q=Kaiserstraße+61,+60329+Frankfurt+am+Main,+Germany"
@@ -235,7 +241,7 @@ export default function ContactPage() {
             </div>
 
             {/* WhatsApp CTA */}
-            <a href="https://wa.me/4917972968560" target="_blank" rel="noopener noreferrer"
+            <a href={`https://wa.me/${siteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-4 bg-emerald-500 hover:bg-emerald-600 transition-colors rounded-2xl p-4 group"
               style={{ boxShadow: "0 4px 14px rgba(16,185,129,0.3)" }}>
               <div className="h-11 w-11 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
@@ -243,7 +249,7 @@ export default function ContactPage() {
               </div>
               <div className="flex-1">
                 <p className="text-sm font-bold text-white">Chat on WhatsApp</p>
-                <p className="text-[11px] text-emerald-100 mt-0.5">+49 179 7296856 · Instant reply</p>
+                <p className="text-[11px] text-emerald-100 mt-0.5">{siteConfig.contact.whatsappDisplay} · Instant reply</p>
               </div>
               <ArrowRight className="h-4 w-4 text-white/70 group-hover:translate-x-1 transition-transform shrink-0" />
             </a>

@@ -392,7 +392,7 @@ export default function WhatsAppAdminPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. +923060112606 or +4917972968560"
+                    placeholder="e.g. +923060112606 or +491797296856"
                     value={testPhone}
                     onChange={(e) => setTestPhone(e.target.value)}
                     required

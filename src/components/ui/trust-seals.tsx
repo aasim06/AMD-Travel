@@ -3,6 +3,7 @@
 import React from "react";
 import { ShieldCheck, Lock, Zap, Headset, Award, CheckCircle2 } from "lucide-react";
 import { IataLogo } from "@/components/ui/iata-badge";
+import { siteConfig } from "@/config/site";
 
 interface TrustSealsProps {
   variant?: "full" | "compact" | "banner";
@@ -19,7 +20,9 @@ export function TrustSeals({ variant = "full", className = "" }: TrustSealsProps
           </div>
           <div>
             <p className="text-xs font-bold text-slate-800 leading-none">IATA Accredited</p>
-            <p className="text-[10px] text-emerald-600 font-semibold mt-0.5">Licensed Agency</p>
+            <p className="text-[10px] text-emerald-600 font-semibold font-mono mt-0.5">
+              #{siteConfig.company.iataNumber}
+            </p>
           </div>
         </div>
 
@@ -66,7 +69,9 @@ export function TrustSeals({ variant = "full", className = "" }: TrustSealsProps
             </div>
             <div>
               <span className="text-xs font-bold block text-white">IATA Accredited Agency</span>
-              <span className="text-[10px] text-slate-400">Official Flight Booking Partner</span>
+              <span className="text-[10px] text-slate-400">
+                Official Partner · #{siteConfig.company.iataNumber}
+              </span>
             </div>
           </div>
           <div className="h-6 w-px bg-slate-800 hidden sm:block" />
@@ -125,7 +130,7 @@ export function TrustSeals({ variant = "full", className = "" }: TrustSealsProps
               </p>
               <div className="flex items-center gap-1 mt-2 text-[11px] font-semibold text-emerald-600">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Officially Licensed Agent</span>
+                <span>Officially Licensed (#{siteConfig.company.iataNumber})</span>
               </div>
             </div>
           </div>

@@ -9,6 +9,8 @@ import { Globe } from "@/components/magicui/globe";
 import { useCurrency } from "@/context/currency-context";
 import { StarsBackground } from "@/components/ui/stars-background";
 import { IataLogo } from "@/components/ui/iata-badge";
+import { NusukEmblem } from "@/components/ui/nusuk-badge";
+import { siteConfig } from "@/config/site";
 
 const FLIGHTS_WORDS_EN = ["100s Of Airlines.", "Best Ticket Prices.", "Top Global Routes.", "Exclusive Flight Deals."];
 const FLIGHTS_WORDS_DE = ["100+ Fluggesellschaften.", "Beste Ticketpreise.", "Top Globale Routen.", "Exklusive Flugangebote."];
@@ -166,16 +168,41 @@ export function Hero({ initialCategory = "flights" }: { initialCategory?: Catego
                 <div className="bg-white px-1.5 py-0.5 rounded shadow-2xs">
                   <IataLogo className="h-3 w-auto" />
                 </div>
-                <span className="text-[11px] font-semibold text-white">IATA Accredited Agency</span>
+                <span className="text-[11px] font-semibold text-white">
+                  IATA Accredited · #{siteConfig.company.iataNumber}
+                </span>
               </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-white/75">
-                <span className="text-emerald-400 font-bold">✓</span>
-                <span>Verified Direct Airline GDS Fares</span>
-              </div>
-              <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-white/75">
-                <span className="text-amber-400 font-bold">⚡</span>
-                <span>Instant E-Ticket Delivery</span>
-              </div>
+
+              {initialCategory === "umrah" ? (
+                <>
+                  <a
+                    href={siteConfig.company.nusukMasarUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 font-medium bg-emerald-500/20 hover:bg-emerald-500/30 backdrop-blur-xs px-2.5 py-1 rounded-full border border-emerald-300/30 shadow-xs transition-colors"
+                  >
+                    <NusukEmblem className="h-4 w-4 rounded-sm" />
+                    <span className="text-[11px] font-semibold text-white">
+                      Masar Nusuk Authorized · ID: {siteConfig.company.nusukMasarId}
+                    </span>
+                  </a>
+                  <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-white/75">
+                    <span className="text-emerald-400 font-bold">✓</span>
+                    <span>{siteConfig.company.legalName} (Frankfurt)</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-1.5 text-[11px] text-white/75">
+                    <span className="text-emerald-400 font-bold">✓</span>
+                    <span>Verified Direct Airline GDS Fares</span>
+                  </div>
+                  <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-white/75">
+                    <span className="text-amber-400 font-bold">⚡</span>
+                    <span>Instant E-Ticket Delivery</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 

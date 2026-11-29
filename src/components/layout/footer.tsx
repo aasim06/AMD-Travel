@@ -6,6 +6,7 @@ import { siteConfig } from "@/config/site";
 import { useCurrency } from "@/context/currency-context";
 import { TrustSeals } from "@/components/ui/trust-seals";
 import { IataLogo } from "@/components/ui/iata-badge";
+import { NusukBadge } from "@/components/ui/nusuk-badge";
 
 export function Footer() {
   const { t } = useCurrency();
@@ -41,7 +42,7 @@ export function Footer() {
 
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0 z-10">
               <a
-                href="https://wa.me/4917972968560?text=Hi,%20I'd%20like%20a%20custom%20flight%20quote"
+                href={`https://wa.me/${siteConfig.contact.whatsapp}?text=Hi,%20I'd%20like%20a%20custom%20flight%20quote`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2.5 bg-emerald-500 hover:bg-emerald-600 transition-all text-white font-bold text-sm px-5 py-3 rounded-xl w-full sm:w-auto text-center shadow-lg shadow-emerald-500/25 hover:scale-[1.02] active:scale-100"
@@ -121,8 +122,8 @@ export function Footer() {
             </div>
             <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
               <MessageCircle className="h-4 w-4 shrink-0 text-primary" />
-              <a href="https://wa.me/496994548001" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
-                WhatsApp Chat
+              <a href={`https://wa.me/${siteConfig.contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+                WhatsApp Chat ({siteConfig.contact.whatsappDisplay})
               </a>
             </div>
 
@@ -323,8 +324,14 @@ export function Footer() {
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-xs">
               <div className="bg-white dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center gap-2">
                 <IataLogo className="h-4.5 w-auto" />
-                <span className="font-extrabold text-[#004E81] text-xs tracking-tight">Accredited Agent</span>
+                <div className="leading-tight">
+                  <span className="block font-extrabold text-[#004E81] text-[10px] tracking-tight">IATA Accredited</span>
+                  <span className="block font-mono font-bold text-slate-600 dark:text-slate-300 text-[10px]">
+                    #{siteConfig.company.iataNumber}
+                  </span>
+                </div>
               </div>
+              <NusukBadge variant="seal" />
               <div className="bg-white dark:bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center gap-2">
                 <span className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Reg. (HRB):</span>
                 <span className="font-extrabold text-foreground font-mono text-sm">HRB 144523</span>
@@ -349,7 +356,7 @@ export function Footer() {
             <p>© {year} AMD Global Travel. All rights reserved.</p>
             <span className="hidden sm:inline text-border">•</span>
             <p className="text-[11px] text-muted-foreground/80">
-              Operated by AMD Mobility Solutions UG (HRB 144523, USt-IdNr.: DE4651 13492)
+              Operated by {siteConfig.company.legalName} ({siteConfig.company.commercialRegister} · IATA #{siteConfig.company.iataNumber} · Masar Nusuk #{siteConfig.company.nusukMasarId})
             </p>
           </div>
           <div className="flex items-center gap-3 text-[11px]">

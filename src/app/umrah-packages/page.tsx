@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Hero } from "@/components/home/hero";
 import { UmrahBookingModal } from "@/components/umrah/UmrahBookingModal";
+import { NusukBadge } from "@/components/ui/nusuk-badge";
 import {
   MapPin, Clock, Users, Star, ArrowRight, MessageCircle,
   Shield, HeartHandshake, Filter, Calendar,
@@ -134,7 +135,7 @@ const SERVICES = [
   { icon: <Hotel className="h-5 w-5 text-violet-500" />, bg: "bg-violet-50 border-violet-100", title: "Hotel Accommodation", desc: "3★ to 5★ hotels near Haram" },
   { icon: <Bus className="h-5 w-5 text-emerald-500" />, bg: "bg-emerald-50 border-emerald-100", title: "All Transfers", desc: "Airport, hotel & Haramain transfers" },
   { icon: <Utensils className="h-5 w-5 text-amber-500" />, bg: "bg-amber-50 border-amber-100", title: "Meals (Select)", desc: "Breakfast or full board on premium plans" },
-  { icon: <Shield className="h-5 w-5 text-rose-500" />, bg: "bg-rose-50 border-rose-100", title: "Visa Processing", desc: "Saudi Umrah visa handled for you" },
+  { icon: <Shield className="h-5 w-5 text-rose-500" />, bg: "bg-rose-50 border-rose-100", title: "Visa Processing", desc: "Official Saudi Umrah visa & Masar Nusuk handling" },
   { icon: <HeartHandshake className="h-5 w-5 text-sky-500" />, bg: "bg-sky-50 border-sky-100", title: "24/7 Support", desc: "Dedicated guide throughout your journey" },
 ];
 
@@ -188,8 +189,13 @@ export default function UmrahPackagesPage() {
 
       <Hero initialCategory="umrah" />
 
+      {/* ── Official Masar Nusuk Accreditation Banner ── */}
+      <div className="container pt-8">
+        <NusukBadge variant="banner" />
+      </div>
+
       {/* ── What's Included ── */}
-      <div className="container py-10">
+      <div className="container pt-7 pb-10">
         <div className="mb-6">
           <h2 className="text-lg font-bold text-slate-800">What&apos;s Included in Every Package</h2>
           <p className="text-sm text-slate-400 mt-1">All packages cover the essentials — premium tiers add more.</p>

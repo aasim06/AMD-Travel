@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { NusukBadge } from "@/components/ui/nusuk-badge";
+import { siteConfig } from "@/config/site";
 
 interface UmrahPackageItem {
   id: string | number;
@@ -145,7 +147,7 @@ export function UmrahBookingModal({ packageItem, isOpen, onClose }: UmrahBooking
     if (!bookingSuccess) return "#";
     const refPnr = bookingSuccess.pnr || "AMD-UMRAH-RESERVATION";
     const message = `Salam AMD Global Travel!\n\nI have submitted an Umrah Package Reservation on your website.\n\n*Package:* ${packageItem.title} (${packageItem.category})\n*Booking Ref (PNR):* ${refPnr}\n*Travel Date:* ${formatDate(departureDate || null)}\n*Departure City:* ${departureCity}\n*Pilgrims:* ${adults} Adults, ${children} Children, ${infants} Infants (Total: ${totalPilgrims})\n*Total Price:* €${totalAmount.toLocaleString()}\n*Lead Pilgrim:* ${customerName}\n*WhatsApp:* ${customerPhone}\n\nPlease confirm availability and payment details!`;
-    return `https://wa.me/4917972968560?text=${encodeURIComponent(message)}`;
+    return `https://wa.me/${siteConfig.contact.whatsapp}?text=${encodeURIComponent(message)}`;
   };
 
   return (
@@ -167,9 +169,12 @@ export function UmrahBookingModal({ packageItem, isOpen, onClose }: UmrahBooking
             <X className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-2 text-[#FF5722] text-xs font-bold uppercase tracking-wider mb-2">
-            <Moon className="w-4 h-4 text-emerald-400 fill-emerald-400/20" />
-            <span>Blessed Journey Reservation</span>
+          <div className="flex flex-wrap items-center gap-2.5 text-[#FF5722] text-xs font-bold uppercase tracking-wider mb-2 pr-10">
+            <span className="inline-flex items-center gap-2">
+              <Moon className="w-4 h-4 text-emerald-400 fill-emerald-400/20" />
+              <span>Blessed Journey Reservation</span>
+            </span>
+            <NusukBadge variant="pill" />
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-black font-outfit text-white tracking-tight">
@@ -237,6 +242,15 @@ export function UmrahBookingModal({ packageItem, isOpen, onClose }: UmrahBooking
                   <span className="text-slate-400 block text-[10px] uppercase font-bold">Lead Pilgrim</span>
                   <strong className="text-slate-800 text-xs">{customerName}</strong>
                 </div>
+              </div>
+
+              <div className="pt-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+                <span className="font-semibold text-slate-700">
+                  {siteConfig.company.legalName} · {siteConfig.company.commercialRegister}
+                </span>
+                <span className="font-mono font-bold text-emerald-700">
+                  Masar Nusuk ID: {siteConfig.company.nusukMasarId} · IATA #{siteConfig.company.iataNumber}
+                </span>
               </div>
             </div>
 
@@ -566,9 +580,11 @@ export function UmrahBookingModal({ packageItem, isOpen, onClose }: UmrahBooking
                 )}
               </button>
 
-              <div className="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-slate-400">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                <span>No advance payment required. 100% money-back guarantee on visa & packages.</span>
+              <div className="flex items-center justify-center gap-1.5 mt-3 text-[11px] text-slate-400 text-center">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <span>
+                  {siteConfig.company.legalName} · Masar Nusuk Authorized (#{siteConfig.company.nusukMasarId}) · No advance payment required.
+                </span>
               </div>
             </div>
 

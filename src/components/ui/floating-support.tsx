@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, PhoneCall, ArrowUp, X, Headset, Sparkles } from "lucide-react";
+import { siteConfig } from "@/config/site";
 
 export function FloatingSupport() {
   const pathname = usePathname();
@@ -94,7 +95,7 @@ export function FloatingSupport() {
 
           {/* WhatsApp Direct Chat */}
           <a
-            href="https://wa.me/4917972968560?text=Hello%20AMD%20Global%20Travel!%20I%20need%20assistance%20with%20flight%20booking."
+            href={`https://wa.me/${siteConfig.contact.whatsapp}?text=Hello%20AMD%20Global%20Travel!%20I%20need%20assistance%20with%20flight%20booking.`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-200 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400 transition-colors"

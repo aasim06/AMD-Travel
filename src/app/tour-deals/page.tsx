@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import { siteConfig } from "@/config/site";
 import {
   MapPin, Clock, Users, Star, ArrowRight, Plane,
   MessageCircle, Sparkles, Shield, HeartHandshake, Filter,
@@ -365,7 +366,7 @@ export default function TourDealsPage() {
                     </p>
                   </div>
                   <a
-                    href={`https://wa.me/4917972968560?text=Hi, I'm interested in the ${deal.destination} tour package (€${deal.price})`}
+                    href={`https://wa.me/${siteConfig.contact.whatsapp}?text=Hi, I'm interested in the ${deal.destination} tour package (€${deal.price})`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-colors"
@@ -392,7 +393,7 @@ export default function TourDealsPage() {
             </div>
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0">
               <a
-                href="https://wa.me/4917972968560?text=Hi, I'd like a custom tour package"
+                href={`https://wa.me/${siteConfig.contact.whatsapp}?text=Hi, I'd like a custom tour package`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2.5 bg-emerald-500 hover:bg-emerald-600 transition-colors text-white font-bold text-sm px-5 py-3 rounded-xl w-full sm:w-auto text-center"
