@@ -63,11 +63,11 @@ export async function GET() {
     if (setting && setting.value) {
       const parsed = JSON.parse(setting.value);
       const merged = { ...DEFAULT_CMS_SETTINGS, ...parsed };
-      setCachedData("cms_settings", merged, 60);
+      setCachedData("cms_settings", merged, 300);
       return NextResponse.json({ success: true, settings: merged });
     }
 
-    setCachedData("cms_settings", DEFAULT_CMS_SETTINGS, 60);
+    setCachedData("cms_settings", DEFAULT_CMS_SETTINGS, 300);
     return NextResponse.json({ success: true, settings: DEFAULT_CMS_SETTINGS });
   } catch (error) {
     console.error("GET /api/admin/cms/settings error:", error);
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
     });
 
     invalidateCache("cms_settings");
-    setCachedData("cms_settings", updatedSettings, 60);
+    setCachedData("cms_settings", updatedSettings, 300);
 
     return NextResponse.json({
       success: true,

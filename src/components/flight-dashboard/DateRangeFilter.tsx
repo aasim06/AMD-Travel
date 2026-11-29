@@ -3,15 +3,17 @@ import { useState } from "react";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 
-const timeframes = ["Today", "Last 7 Days", "This Month", "This Year"];
+const timeframes = ["All Time", "Today", "Last 7 Days", "This Month", "This Year"];
 
 interface DateRangeFilterProps {
+  value?: string;
   onFilterChange?: (filter: string) => void;
 }
 
-export default function DateRangeFilter({ onFilterChange }: DateRangeFilterProps) {
-  const [selected, setSelected] = useState("This Month");
+export default function DateRangeFilter({ value, onFilterChange }: DateRangeFilterProps) {
+  const [selected, setSelected] = useState(value || "All Time");
   const [isOpen, setIsOpen] = useState(false);
+  const currentSelected = value || selected;
 
   const handleSelect = (label: string) => {
     setSelected(label);
@@ -39,7 +41,7 @@ export default function DateRangeFilter({ onFilterChange }: DateRangeFilterProps
             d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"
           />
         </svg>
-        {selected}
+        {currentSelected}
         <svg
           className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
           fill="none"
@@ -60,14 +62,13 @@ export default function DateRangeFilter({ onFilterChange }: DateRangeFilterProps
           <DropdownItem
             key={label}
             onItemClick={() => handleSelect(label)}
-            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-              selected === label
-                ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
-                : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
-            }`}
+            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${currentSelected === label
+              ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400"
+              : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+              }`}
           >
             {label}
-            {selected === label && (
+            {currentSelected === label && (
               <svg
                 className="h-4 w-4 text-brand-500"
                 fill="none"

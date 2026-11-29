@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { clearClientCache, getClientCache, setClientCache } from "@/lib/client-admin-cache";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import DeleteConfirmModal from "../routes/DeleteConfirmModal";
@@ -22,7 +23,9 @@ const categoryFormOptions = [
 ];
 
 export default function UmrahPackagesForm() {
-  const [dbPackages, setDbPackages] = useState<any[]>([]);
+  const [dbPackages, setDbPackages] = useState<any[]>(
+    () => getClientCache<any[]>("packages:umrah") || []
+  );
   const [filterCategory, setFilterCategory] = useState<string>("ALL");
   const [selectedFilter, setSelectedFilter] = useState(categoryFilters[0]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -69,13 +72,16 @@ export default function UmrahPackagesForm() {
     }
   };
 
-  const loadDbPackages = async () => {
+  const loadDbPackages = async (forceRefresh = false) => {
     setIsRefreshing(true);
     try {
-      const res = await fetch("/api/admin/cms/packages?type=UMRAH", { cache: "no-store" });
+      const res = await fetch(
+        `/api/admin/cms/packages?type=UMRAH${forceRefresh ? "&refresh=true" : ""}`
+      );
       const json = await res.json();
       if (json?.data) {
         setDbPackages(json.data);
+        setClientCache("packages:umrah", json.data);
       }
     } catch (err) {
       console.error("Failed to load Umrah packages", err);
@@ -85,7 +91,7 @@ export default function UmrahPackagesForm() {
   };
 
   useEffect(() => {
-    loadDbPackages();
+    loadDbPackages(false);
   }, []);
 
   useEffect(() => {
@@ -134,7 +140,8 @@ export default function UmrahPackagesForm() {
       setNewDuration("");
       setNewDescription("");
       setShowAddModal(false);
-      loadDbPackages();
+      clearClientCache();
+      loadDbPackages(true);
     } catch (err) {
       console.error("Failed to create package:", err);
     } finally {
@@ -150,9 +157,10 @@ export default function UmrahPackagesForm() {
 
     try {
       await fetch(`/api/admin/cms/packages?id=${id}`, { method: "DELETE" });
+      clearClientCache();
     } catch (err) {
       console.error("Failed to delete package:", err);
-      loadDbPackages();
+      loadDbPackages(true);
     }
   };
 
@@ -293,7 +301,7 @@ export default function UmrahPackagesForm() {
 
           <button
             type="button"
-            onClick={() => loadDbPackages()}
+            onClick={() => loadDbPackages(true)}
             disabled={isRefreshing}
             className="h-10 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-xs font-normal text-gray-700 shadow-xs hover:bg-gray-50 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-white/90 dark:hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50"
           >

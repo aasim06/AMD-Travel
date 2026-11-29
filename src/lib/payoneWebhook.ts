@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { invalidateAdminCaches } from "@/lib/api-cache";
 import { getPayoneConfig } from "@/lib/payone";
 import {
   sendFlightBookingWhatsApp,
@@ -377,6 +378,7 @@ export async function processPayoneTransactionStatus(
         });
         bookingUpdated = true;
       }
+      invalidateAdminCaches();
 
       console.log(
         `[PAYONE Webhook DB Success] Booking ${booking.pnr} set to ${newBookingStatus}, Payment set to ${newPaymentStatus}`

@@ -3,7 +3,13 @@ type CacheEntry<T> = {
   expiry: number;
 };
 
-const memoryCache = new Map<string, CacheEntry<any>>();
+const globalForCache = globalThis as unknown as {
+  __amdApiMemoryCache?: Map<string, CacheEntry<any>>;
+};
+
+const memoryCache: Map<string, CacheEntry<any>> =
+  globalForCache.__amdApiMemoryCache ?? new Map<string, CacheEntry<any>>();
+globalForCache.__amdApiMemoryCache = memoryCache;
 
 /**
  * Get cached item if present and not expired
@@ -37,4 +43,17 @@ export function invalidateCache(keyPrefix: string): void {
       memoryCache.delete(k);
     }
   }
+}
+
+/**
+ * Invalidate admin dashboard, booking, visa, traveler, and notification caches together
+ */
+export function invalidateAdminCaches(): void {
+  invalidateCache("admin_bookings");
+  invalidateCache("admin_dashboard_stats");
+  invalidateCache("admin_notifications");
+  invalidateCache("admin_travelers");
+  invalidateCache("admin_visa");
+  invalidateCache("admin_cars");
+  invalidateCache("admin_packages");
 }

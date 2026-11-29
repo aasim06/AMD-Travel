@@ -1,9 +1,20 @@
 "use client";
 import React from "react";
 import Badge from "../ui/badge/Badge";
-import { ArrowDownIcon, ArrowUpIcon } from "@/icons";
 
-export default function PaymentsSummary() {
+export interface PaymentsSummaryProps {
+  totalGrossRevenue: number;
+  successfulCount: number;
+  pendingAmount: number;
+  moduleLabel?: string;
+}
+
+export default function PaymentsSummary({
+  totalGrossRevenue,
+  successfulCount,
+  pendingAmount,
+  moduleLabel = "Live DB",
+}: PaymentsSummaryProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
       {/* Total Gross Revenue */}
@@ -15,15 +26,12 @@ export default function PaymentsSummary() {
         </div>
         <div className="flex items-end justify-between mt-5">
           <div>
-            <span className="text-sm text-gray-500 dark:text-gray-400">Total Gross Revenue</span>
+            <span className="text-sm text-gray-500 dark:text-gray-400">Collected Revenue</span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              $54,200.00
+              ${totalGrossRevenue.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </h4>
           </div>
-          <Badge color="success">
-            <ArrowUpIcon />
-            15.2%
-          </Badge>
+          <Badge color="success">{moduleLabel}</Badge>
         </div>
       </div>
 
@@ -38,17 +46,14 @@ export default function PaymentsSummary() {
           <div>
             <span className="text-sm text-gray-500 dark:text-gray-400">Successful Transactions</span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              1,180
+              {successfulCount.toLocaleString()}
             </h4>
           </div>
-          <Badge color="success">
-            <ArrowUpIcon />
-            10.4%
-          </Badge>
+          <Badge color="success">Paid</Badge>
         </div>
       </div>
 
-      {/* Refunded / Failed Amount */}
+      {/* Refunded / Pending Amount */}
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 flex flex-col justify-between">
         <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400 to-rose-600 shadow-md shadow-rose-200 dark:shadow-rose-900/30">
           <svg className="w-6 h-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
@@ -57,15 +62,12 @@ export default function PaymentsSummary() {
         </div>
         <div className="flex items-end justify-between mt-5">
           <div>
-            <span className="text-sm text-gray-500 dark:text-gray-400">Refunded / Failed Amount</span>
+            <span className="text-sm text-gray-500 dark:text-gray-400">Pending / Refunded Amount</span>
             <h4 className="mt-2 font-bold text-gray-800 text-title-sm dark:text-white/90">
-              $1,450.00
+              ${pendingAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </h4>
           </div>
-          <Badge color="error">
-            <ArrowDownIcon />
-            -2.1%
-          </Badge>
+          <Badge color="warning">Open</Badge>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import type { CheckoutData } from "@/components/checkout/types";
 import { sendPNRNotification } from "@/lib/emailService";
 import { sendFlightBookingWhatsApp } from "@/lib/whatsappService";
 import { prisma } from "@/lib/prisma";
+import { invalidateAdminCaches } from "@/lib/api-cache";
 
 interface BookRequestBody {
   flightOffer?: unknown;
@@ -314,6 +315,7 @@ export async function POST(request: NextRequest) {
         },
       });
       console.log(`[DB SUCCESS] Flight booking saved to database with ID: ${savedDbBooking.id} (PNR: ${pnr})`);
+      invalidateAdminCaches();
     } catch (dbErr) {
       console.error("[DB Error] Failed to save flight booking to database:", dbErr);
     }

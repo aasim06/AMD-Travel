@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { invalidateAdminCaches } from "@/lib/api-cache";
 import { sendVisaSubmissionNotification } from "@/lib/emailService";
 import { sendVisaSubmissionWhatsApp } from "@/lib/whatsappService";
 
@@ -113,6 +114,7 @@ export async function POST(req: Request) {
     }
 
     // Send Visa Submission email notification asynchronously
+    invalidateAdminCaches();
     sendVisaSubmissionNotification({
       applicationId: application.applicationNo,
       applicantName: `${firstName} ${surname}`.trim(),

@@ -1,11 +1,24 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const forceRefresh = searchParams.get("refresh") === "true";
+    const cacheKey = "admin_cars_list";
+
+    if (!forceRefresh) {
+      const cached = getCachedData<any[]>(cacheKey);
+      if (cached) {
+        return NextResponse.json({ success: true, data: cached });
+      }
+    }
+
     const cars = await prisma.carListing.findMany({
       orderBy: { createdAt: "desc" },
     });
+    setCachedData(cacheKey, cars, 60);
     return NextResponse.json({ success: true, data: cars });
   } catch (error: any) {
     console.error("Failed to fetch admin car listings:", error);
@@ -58,6 +71,9 @@ export async function POST(req: Request) {
       },
     });
 
+    invalidateCache("admin_cars");
+    invalidateCache("admin_dashboard_stats:");
+
     return NextResponse.json({
       success: true,
       message: "Car listing created successfully in Supabase PostgreSQL!",
@@ -80,6 +96,9 @@ export async function DELETE(req: Request) {
     await prisma.carListing.delete({
       where: { id },
     });
+
+    invalidateCache("admin_cars");
+    invalidateCache("admin_dashboard_stats:");
 
     return NextResponse.json({
       success: true,

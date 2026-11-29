@@ -58,6 +58,15 @@ const COLOR_PRESETS = [
     badge: "IMPERIAL VIOLET",
     dotClass: "bg-[#8b5cf6]",
   },
+  {
+    id: "red",
+    name: "Crimson Red",
+    subtitle: "Bold & Energetic",
+    hsl: "0 100% 62%",
+    hex: "#ff3d3d",
+    badge: "CRIMSON RED",
+    dotClass: "bg-[#ff3d3d]",
+  },
 ];
 
 export default function CmsForm() {
@@ -336,7 +345,7 @@ export default function CmsForm() {
           </div>
 
           {/* Color Presets Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             {COLOR_PRESETS.map((preset) => {
               const isSelected =
                 activeHsl === formatColorToHslBare(preset.hsl) ||
@@ -352,19 +361,19 @@ export default function CmsForm() {
                       : "border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700"
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className="w-6 h-6 rounded-full inline-block shadow-md border border-white/20"
+                        className="w-6 h-6 rounded-full inline-block shrink-0 shadow-md border border-white/20"
                         style={{ backgroundColor: preset.hex }}
                       />
-                      <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-300">
+                      <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-300 truncate">
                         {preset.badge}
                       </span>
                     </div>
 
                     {isSelected && (
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-white shadow-xs">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white shadow-xs">
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                       </span>
                     )}

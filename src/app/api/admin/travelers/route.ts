@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +25,21 @@ function getInitials(name: string) {
   return name.slice(0, 2).toUpperCase();
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
+    const cacheKey = "admin_travelers_list";
+    if (!forceRefresh) {
+      const cached = getCachedData<any[]>(cacheKey);
+      if (cached) {
+        return NextResponse.json({
+          success: true,
+          count: cached.length,
+          travelers: cached,
+        });
+      }
+    }
+
     let dbUsers: any[] = [];
     try {
       dbUsers = await prisma.user.findMany({
@@ -65,6 +79,8 @@ export async function GET() {
         })),
       };
     });
+
+    setCachedData(cacheKey, mappedDbTravelers, 60);
 
     return NextResponse.json({
       success: true,
@@ -128,6 +144,10 @@ export async function POST(req: NextRequest) {
       joinedDate: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
       recentBookings: [],
     };
+
+    invalidateCache("admin_travelers");
+    invalidateCache("admin_dashboard_stats:");
+    invalidateCache("admin_notifications");
 
     return NextResponse.json({
       success: true,

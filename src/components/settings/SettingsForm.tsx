@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { clearClientCache, getClientCache, setClientCache } from "@/lib/client-admin-cache";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 
@@ -111,8 +112,9 @@ export default function SettingsForm() {
   const [currency, setCurrency] = useState("PKR");
 
   // Profit Markup State (Live Supabase DB Sync)
-  const [markupType, setMarkupType] = useState<"PERCENTAGE" | "FLAT">("PERCENTAGE");
-  const [markupValue, setMarkupValue] = useState<number>(5);
+  const cachedMarkup = getClientCache<{ markupType: "PERCENTAGE" | "FLAT"; markupValue: number }>("admin:markup");
+  const [markupType, setMarkupType] = useState<"PERCENTAGE" | "FLAT">(cachedMarkup?.markupType || "PERCENTAGE");
+  const [markupValue, setMarkupValue] = useState<number>(cachedMarkup?.markupValue ?? 5);
 
   // Load Markup settings from Supabase on page load
   React.useEffect(() => {
@@ -121,8 +123,11 @@ export default function SettingsForm() {
         const res = await fetch("/api/admin/markup");
         const json = await res.json();
         if (json?.data) {
-          if (json.data.markupType) setMarkupType(json.data.markupType);
-          if (typeof json.data.markupValue === "number") setMarkupValue(json.data.markupValue);
+          const nextType = json.data.markupType || "PERCENTAGE";
+          const nextVal = typeof json.data.markupValue === "number" ? json.data.markupValue : 5;
+          setMarkupType(nextType);
+          setMarkupValue(nextVal);
+          setClientCache("admin:markup", { markupType: nextType, markupValue: nextVal });
         }
       } catch (err) {
         console.error("Failed to load markup settings:", err);
@@ -150,6 +155,7 @@ export default function SettingsForm() {
           markupValue,
         }),
       });
+      clearClientCache("admin:markup");
 
       setIsSaving(false);
       setShowSuccess(true);

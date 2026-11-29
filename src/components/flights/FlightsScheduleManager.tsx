@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
+import { getClientCache, setClientCache } from "@/lib/client-admin-cache";
 import FlightsScheduleHeader, { airlineFilters } from "./FlightsScheduleHeader";
 import FlightsScheduleTable, { allFlights, Flight } from "./FlightsScheduleTable";
 
@@ -7,20 +8,30 @@ export default function FlightsScheduleManager() {
   const [search, setSearch] = useState("");
   const [date, setDate] = useState("");
   const [selectedAirline, setSelectedAirline] = useState(airlineFilters[0]);
-  const [flights, setFlights] = useState<Flight[]>(allFlights);
-  const [loading, setLoading] = useState(true);
+  const [flights, setFlights] = useState<Flight[]>(
+    () => getClientCache<Flight[]>("schedules:all", 10 * 60 * 1000) || allFlights
+  );
+  const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   // Fetch live flight data from Amadeus GDS backend endpoint
   const fetchSchedules = useCallback(async (isForceRefresh = false) => {
+    const params = new URLSearchParams();
+    if (date) params.set("date", date);
+    if (selectedAirline.value !== "all") params.set("airline", selectedAirline.value);
+    const cacheKey = `schedules:${params.toString() || "all"}`;
+
+    const cached = !isForceRefresh ? getClientCache<Flight[]>(cacheKey, 10 * 60 * 1000) : null;
+    if (cached) {
+      setFlights(cached);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
-      const params = new URLSearchParams();
-      if (date) params.set("date", date);
-      if (selectedAirline.value !== "all") params.set("airline", selectedAirline.value);
       if (isForceRefresh) params.set("refresh", "true");
 
       const res = await fetch(`/api/admin/flights/schedules?${params.toString()}`);
@@ -31,6 +42,7 @@ export default function FlightsScheduleManager() {
       const data = await res.json();
       if (data.success && Array.isArray(data.flights) && data.flights.length > 0) {
         setFlights(data.flights);
+        setClientCache(cacheKey, data.flights);
         setLastUpdated(data.lastUpdated || new Date().toISOString());
       }
     } catch (err: any) {

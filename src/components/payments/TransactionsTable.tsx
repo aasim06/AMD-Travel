@@ -10,7 +10,7 @@ import {
 import Badge from "../ui/badge/Badge";
 
 export interface Transaction {
-  id: number;
+  id: string | number;
   txnId: string;
   pnr: string;
   customerName: string;
@@ -21,112 +21,23 @@ export interface Transaction {
   status: "Successful" | "Pending" | "Refunded";
   flightRoute?: string;
   airline?: string;
+  moduleType?: "flight" | "car" | "umrah";
 }
 
-export const initialTransactions: Transaction[] = [
-  {
-    id: 1,
-    txnId: "TXN-98421",
-    pnr: "AMD-9842",
-    customerName: "Mohammad Asim Ameer",
-    customerEmail: "asim.ameer@example.com",
-    amount: "$1,100.00",
-    gateway: "Stripe / Credit Card",
-    dateTime: "Oct 12, 2026 - 14:30",
-    status: "Successful",
-    flightRoute: "Lahore (LHE) ➔ London (LHR)",
-    airline: "Emirates (EK-623)",
-  },
-  {
-    id: 2,
-    txnId: "TXN-87310",
-    pnr: "AMD-8731",
-    customerName: "Sara Ahmed",
-    customerEmail: "sara.ahmed@example.com",
-    amount: "$480.00",
-    gateway: "PayPal",
-    dateTime: "Oct 12, 2026 - 12:15",
-    status: "Pending",
-    flightRoute: "Karachi (KHI) ➔ Dubai (DXB)",
-    airline: "flydubai (FZ-334)",
-  },
-  {
-    id: 3,
-    txnId: "TXN-56124",
-    pnr: "AMD-5612",
-    customerName: "John Doe",
-    customerEmail: "john.doe@example.com",
-    amount: "$820.00",
-    gateway: "Bank Transfer",
-    dateTime: "Oct 11, 2026 - 09:45",
-    status: "Successful",
-    flightRoute: "Islamabad (ISB) ➔ Istanbul (IST)",
-    airline: "Turkish Airlines (TK-715)",
-  },
-  {
-    id: 4,
-    txnId: "TXN-33291",
-    pnr: "AMD-3329",
-    customerName: "Ali Raza",
-    customerEmail: "ali.raza@example.com",
-    amount: "$620.00",
-    gateway: "Stripe / Credit Card",
-    dateTime: "Oct 11, 2026 - 08:20",
-    status: "Refunded",
-    flightRoute: "Lahore (LHE) ➔ Jeddah (JED)",
-    airline: "Saudi Airlines (SV-722)",
-  },
-  {
-    id: 5,
-    txnId: "TXN-19283",
-    pnr: "AMD-1928",
-    customerName: "Emily Chen",
-    customerEmail: "emily.chen@example.com",
-    amount: "$740.00",
-    gateway: "Stripe / Google Pay",
-    dateTime: "Oct 10, 2026 - 18:05",
-    status: "Successful",
-    flightRoute: "Karachi (KHI) ➔ Kuala Lumpur (KUL)",
-    airline: "Malaysia Airlines (MH-198)",
-  },
-  {
-    id: 6,
-    txnId: "TXN-44519",
-    pnr: "AMD-4451",
-    customerName: "Hassan Tariq",
-    customerEmail: "hassan.tariq@example.com",
-    amount: "$560.00",
-    gateway: "Credit Card",
-    dateTime: "Oct 10, 2026 - 15:40",
-    status: "Pending",
-    flightRoute: "Islamabad (ISB) ➔ Doha (DOH)",
-    airline: "Qatar Airways (QR-633)",
-  },
-  {
-    id: 7,
-    txnId: "TXN-77628",
-    pnr: "AMD-7762",
-    customerName: "Zainab Malik",
-    customerEmail: "zainab.malik@example.com",
-    amount: "$390.00",
-    gateway: "Stripe / Credit Card",
-    dateTime: "Oct 09, 2026 - 11:10",
-    status: "Successful",
-    flightRoute: "Lahore (LHE) ➔ Sharjah (SHJ)",
-    airline: "Air Arabia (G9-541)",
-  },
-];
+export const initialTransactions: Transaction[] = [];
 
 const PAGE_SIZE = 5;
 
 interface TransactionsTableProps {
   transactions?: Transaction[];
   setTransactions?: React.Dispatch<React.SetStateAction<Transaction[]>>;
+  onRefund?: (id: string | number) => void;
 }
 
 export default function TransactionsTable({
   transactions: propTransactions,
   setTransactions: propSetTransactions,
+  onRefund,
 }: TransactionsTableProps) {
   const [internalTransactions, setInternalTransactions] = useState<Transaction[]>(initialTransactions);
 
@@ -139,17 +50,22 @@ export default function TransactionsTable({
   const [refundTxn, setRefundTxn] = useState<Transaction | null>(null);
 
   const totalPages = Math.max(1, Math.ceil(transactions.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
   const paginated = transactions.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
   );
 
   // Execute Refund
   const handleConfirmRefund = () => {
     if (!refundTxn) return;
-    setTransactions((prev) =>
-      prev.map((t) => (t.id === refundTxn.id ? { ...t, status: "Refunded" } : t))
-    );
+    if (onRefund) {
+      onRefund(refundTxn.id);
+    } else {
+      setTransactions((prev) =>
+        prev.map((t) => (t.id === refundTxn.id ? { ...t, status: "Refunded" } : t))
+      );
+    }
     setRefundTxn(null);
   };
 
@@ -215,106 +131,121 @@ export default function TransactionsTable({
 
           {/* Body */}
           <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
-            {paginated.map((txn) => (
-              <TableRow
-                key={txn.id}
-                className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors duration-150"
-              >
-                {/* Transaction ID & PNR */}
-                <TableCell className="px-5 py-4 whitespace-nowrap">
-                  <span className="inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                    {txn.txnId}
-                  </span>
-                  <span className="block mt-1 text-xs font-medium text-brand-600 dark:text-brand-400">
-                    Ref: {txn.pnr}
-                  </span>
-                </TableCell>
+            {paginated.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  No transactions found for this module filter.
+                </td>
+              </tr>
+            ) : (
+              paginated.map((txn) => (
+                <TableRow
+                  key={txn.id}
+                  className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors duration-150"
+                >
+                  {/* Transaction ID & PNR */}
+                  <TableCell className="px-5 py-4 whitespace-nowrap">
+                    <span className="inline-flex items-center rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                      {txn.txnId}
+                    </span>
+                    <span className="block mt-1 text-xs font-medium text-brand-600 dark:text-brand-400">
+                      Ref: {txn.pnr}
+                      {txn.moduleType
+                        ? ` • ${txn.moduleType === "car"
+                          ? "Rent a Car"
+                          : txn.moduleType === "umrah"
+                            ? "Umrah"
+                            : "Booking & Visa"
+                        }`
+                        : ""}
+                    </span>
+                  </TableCell>
 
-                {/* Customer Info */}
-                <TableCell className="px-5 py-4 whitespace-nowrap">
-                  <p className="font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                    {txn.customerName}
-                  </p>
-                  <span className="text-gray-400 text-theme-xs dark:text-gray-500">
-                    {txn.customerEmail}
-                  </span>
-                </TableCell>
+                  {/* Customer Info */}
+                  <TableCell className="px-5 py-4 whitespace-nowrap">
+                    <p className="font-medium text-gray-800 text-theme-sm dark:text-white/90">
+                      {txn.customerName}
+                    </p>
+                    <span className="text-gray-400 text-theme-xs dark:text-gray-500">
+                      {txn.customerEmail}
+                    </span>
+                  </TableCell>
 
-                {/* Amount */}
-                <TableCell className="px-5 py-4 whitespace-nowrap">
-                  <span className="font-semibold text-gray-800 text-theme-sm dark:text-white/90">
-                    {txn.amount}
-                  </span>
-                </TableCell>
+                  {/* Amount */}
+                  <TableCell className="px-5 py-4 whitespace-nowrap">
+                    <span className="font-semibold text-gray-800 text-theme-sm dark:text-white/90">
+                      {txn.amount}
+                    </span>
+                  </TableCell>
 
-                {/* Gateway */}
-                <TableCell className="px-5 py-4 whitespace-nowrap">
-                  <span className="text-gray-600 text-theme-sm dark:text-gray-300">
-                    {txn.gateway}
-                  </span>
-                </TableCell>
+                  {/* Gateway */}
+                  <TableCell className="px-5 py-4 whitespace-nowrap">
+                    <span className="text-gray-600 text-theme-sm dark:text-gray-300">
+                      {txn.gateway}
+                    </span>
+                  </TableCell>
 
-                {/* Date & Time */}
-                <TableCell className="px-5 py-4 whitespace-nowrap">
-                  <span className="text-gray-600 text-theme-sm dark:text-gray-400">
-                    {txn.dateTime}
-                  </span>
-                </TableCell>
+                  {/* Date & Time */}
+                  <TableCell className="px-5 py-4 whitespace-nowrap">
+                    <span className="text-gray-600 text-theme-sm dark:text-gray-400">
+                      {txn.dateTime}
+                    </span>
+                  </TableCell>
 
-                {/* Status */}
-                <TableCell className="px-5 py-4 whitespace-nowrap">
-                  <Badge
-                    size="sm"
-                    color={
-                      txn.status === "Successful"
-                        ? "success"
-                        : txn.status === "Pending"
-                        ? "warning"
-                        : "error"
-                    }
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full inline-block mr-1 ${
+                  {/* Status */}
+                  <TableCell className="px-5 py-4 whitespace-nowrap">
+                    <Badge
+                      size="sm"
+                      color={
                         txn.status === "Successful"
+                          ? "success"
+                          : txn.status === "Pending"
+                            ? "warning"
+                            : "error"
+                      }
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full inline-block mr-1 ${txn.status === "Successful"
                           ? "bg-success-500"
                           : txn.status === "Pending"
-                          ? "bg-warning-500"
-                          : "bg-error-500"
-                      }`}
-                    />
-                    {txn.status}
-                  </Badge>
-                </TableCell>
+                            ? "bg-warning-500"
+                            : "bg-error-500"
+                          }`}
+                      />
+                      {txn.status}
+                    </Badge>
+                  </TableCell>
 
-                {/* Actions */}
-                <TableCell className="px-5 py-4 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    {/* View Invoice */}
-                    <button
-                      title="View Invoice"
-                      onClick={() => setViewingInvoice(txn)}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-brand-500/10 dark:hover:text-brand-400 transition-colors duration-150 cursor-pointer"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                      </svg>
-                    </button>
+                  {/* Actions */}
+                  <TableCell className="px-5 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      {/* View Invoice */}
+                      <button
+                        title="View Invoice"
+                        onClick={() => setViewingInvoice(txn)}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-brand-500/10 dark:hover:text-brand-400 transition-colors duration-150 cursor-pointer"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                        </svg>
+                      </button>
 
-                    {/* Issue Refund */}
-                    <button
-                      title="Issue Refund"
-                      disabled={txn.status === "Refunded"}
-                      onClick={() => setRefundTxn(txn)}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-error-50 hover:border-error-200 hover:text-error-600 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-error-500/10 dark:hover:text-error-400 transition-colors duration-150 cursor-pointer"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
-                      </svg>
-                    </button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+                      {/* Issue Refund */}
+                      <button
+                        title="Issue Refund"
+                        disabled={txn.status === "Refunded"}
+                        onClick={() => setRefundTxn(txn)}
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-error-50 hover:border-error-200 hover:text-error-600 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-error-500/10 dark:hover:text-error-400 transition-colors duration-150 cursor-pointer"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+                        </svg>
+                      </button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
@@ -324,11 +255,11 @@ export default function TransactionsTable({
         <p className="text-sm text-gray-500 dark:text-gray-400">
           Showing{" "}
           <span className="font-medium text-gray-700 dark:text-gray-300">
-            {(page - 1) * PAGE_SIZE + 1}
+            {transactions.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}
           </span>{" "}
           to{" "}
           <span className="font-medium text-gray-700 dark:text-gray-300">
-            {Math.min(page * PAGE_SIZE, transactions.length)}
+            {Math.min(safePage * PAGE_SIZE, transactions.length)}
           </span>{" "}
           of{" "}
           <span className="font-medium text-gray-700 dark:text-gray-300">
@@ -340,7 +271,7 @@ export default function TransactionsTable({
         <div className="flex items-center gap-1">
           <button
             onClick={() => setPage((p) => Math.max(p - 1, 1))}
-            disabled={page === 1}
+            disabled={safePage === 1}
             className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-300 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -348,15 +279,14 @@ export default function TransactionsTable({
             </svg>
           </button>
 
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+          {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => i + 1).map((p) => (
             <button
               key={p}
               onClick={() => setPage(p)}
-              className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border text-sm font-medium transition-colors duration-150 cursor-pointer ${
-                p === page
-                  ? "border-brand-500 bg-brand-500 text-white"
-                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.05]"
-              }`}
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border text-sm font-medium transition-colors duration-150 cursor-pointer ${p === safePage
+                ? "border-brand-500 bg-brand-500 text-white"
+                : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.05]"
+                }`}
             >
               {p}
             </button>
@@ -364,7 +294,7 @@ export default function TransactionsTable({
 
           <button
             onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-            disabled={page === totalPages}
+            disabled={safePage === totalPages}
             className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-gray-300 bg-white text-gray-500 hover:bg-gray-50 hover:text-gray-700 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -464,8 +394,8 @@ export default function TransactionsTable({
                         viewingInvoice.status === "Successful"
                           ? "success"
                           : viewingInvoice.status === "Pending"
-                          ? "warning"
-                          : "error"
+                            ? "warning"
+                            : "error"
                       }
                     >
                       STATUS: {viewingInvoice.status.toUpperCase()}

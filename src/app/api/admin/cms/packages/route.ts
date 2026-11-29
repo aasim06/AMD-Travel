@@ -1,11 +1,26 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const typeParam = (searchParams.get("type") || "ALL").toUpperCase();
+    const forceRefresh = searchParams.get("refresh") === "true";
+    const cacheKey = `admin_packages:${typeParam}`;
+
+    if (!forceRefresh) {
+      const cached = getCachedData<any[]>(cacheKey);
+      if (cached) {
+        return NextResponse.json({ success: true, data: cached });
+      }
+    }
+
     const packages = await prisma.cMSPackage.findMany({
+      where: typeParam !== "ALL" ? { type: typeParam } : undefined,
       orderBy: { createdAt: "desc" },
     });
+    setCachedData(cacheKey, packages, 60);
     return NextResponse.json({ success: true, data: packages });
   } catch (error: any) {
     console.error("Failed to fetch admin CMS packages:", error);
@@ -68,6 +83,9 @@ export async function POST(req: Request) {
       },
     });
 
+    invalidateCache("admin_packages");
+    invalidateCache("admin_dashboard_stats:");
+
     return NextResponse.json({
       success: true,
       message: "Package created successfully in Supabase PostgreSQL!",
@@ -90,6 +108,9 @@ export async function DELETE(req: Request) {
     await prisma.cMSPackage.delete({
       where: { id },
     });
+
+    invalidateCache("admin_packages");
+    invalidateCache("admin_dashboard_stats:");
 
     return NextResponse.json({
       success: true,

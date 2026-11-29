@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { Suspense, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { clearClientCache, getClientCache, setClientCache } from "@/lib/client-admin-cache";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import UmrahPackagesForm from "@/components/umrah/UmrahPackagesForm";
 import { Dropdown } from "@/components/ui/dropdown/Dropdown";
@@ -17,9 +19,28 @@ const statusFilters = [
   { value: "CANCELLED", label: "Cancelled Bookings" },
 ];
 
+function UmrahTabSync({ onSync }: { onSync: (tab: "reservations" | "manage") => void }) {
+  const searchParams = useSearchParams();
+  const nextTab = searchParams.get("tab") === "manage" ? "manage" : "reservations";
+  useEffect(() => {
+    onSync(nextTab);
+  }, [nextTab, onSync]);
+  return null;
+}
+
 export default function AdminUmrahPackagesPage() {
-  const [activeTab, setActiveTab] = useState<"reservations" | "manage">("reservations");
-  const [umrahBookings, setUmrahBookings] = useState<any[]>([]);
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"reservations" | "manage">(() => {
+    if (typeof window !== "undefined") {
+      return new URLSearchParams(window.location.search).get("tab") === "manage"
+        ? "manage"
+        : "reservations";
+    }
+    return "reservations";
+  });
+  const [umrahBookings, setUmrahBookings] = useState<any[]>(
+    () => getClientCache<any[]>("bookings:umrah") || []
+  );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [selectedFilter, setSelectedFilter] = useState(statusFilters[0]);
@@ -29,16 +50,18 @@ export default function AdminUmrahPackagesPage() {
 
   const [viewingBooking, setViewingBooking] = useState<any | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting]         = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadUmrahBookings = async () => {
+  const loadUmrahBookings = async (forceRefresh = false) => {
     setIsRefreshing(true);
     try {
-      const res = await fetch("/api/admin/bookings", { cache: "no-store" });
+      const res = await fetch(
+        `/api/admin/bookings?type=umrah${forceRefresh ? "&refresh=true" : ""}`
+      );
       const json = await res.json();
       if (json?.data) {
-        const filtered = json.data.filter((b: any) => (b.type || "").toLowerCase() === "umrah");
-        setUmrahBookings(filtered);
+        setUmrahBookings(json.data);
+        setClientCache("bookings:umrah", json.data);
       }
     } catch (err) {
       console.error("Failed to fetch Umrah bookings", err);
@@ -48,11 +71,13 @@ export default function AdminUmrahPackagesPage() {
   };
 
   useEffect(() => {
-    loadUmrahBookings();
-    const handleFocus = () => loadUmrahBookings();
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
+    loadUmrahBookings(false);
   }, []);
+
+  const handleTabSwitch = (nextTab: "reservations" | "manage") => {
+    setActiveTab(nextTab);
+    router.replace(`/admin/umrah-packages?tab=${nextTab}`, { scroll: false });
+  };
 
   useEffect(() => {
     setPage(1);
@@ -81,6 +106,7 @@ export default function AdminUmrahPackagesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: upperStatus }),
       });
+      clearClientCache();
     } catch (err) {
       console.error("Failed to update Umrah booking status", err);
       loadUmrahBookings();
@@ -191,12 +217,11 @@ export default function AdminUmrahPackagesPage() {
         <div className="inline-flex items-center p-1 bg-gray-100 dark:bg-gray-800/80 rounded-2xl border border-gray-200 dark:border-gray-700/60 shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab("reservations")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === "reservations"
-                ? "bg-white text-[#FF8B3D] shadow-xs dark:bg-gray-900 dark:text-[#FF8B3D]"
-                : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
-            }`}
+            onClick={() => handleTabSwitch("reservations")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "reservations"
+              ? "bg-white text-[#FF8B3D] shadow-xs dark:bg-gray-900 dark:text-[#FF8B3D]"
+              : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
+              }`}
           >
             <Moon className="w-4 h-4 text-[#FF8B3D] fill-[#FF8B3D]/20" />
             <span>Customer Umrah Reservations ({umrahBookings.length})</span>
@@ -204,12 +229,11 @@ export default function AdminUmrahPackagesPage() {
 
           <button
             type="button"
-            onClick={() => setActiveTab("manage")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              activeTab === "manage"
-                ? "bg-white text-[#FF8B3D] shadow-xs dark:bg-gray-900 dark:text-[#FF8B3D]"
-                : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
-            }`}
+            onClick={() => handleTabSwitch("manage")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "manage"
+              ? "bg-white text-[#FF8B3D] shadow-xs dark:bg-gray-900 dark:text-[#FF8B3D]"
+              : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"
+              }`}
           >
             <Tag className="w-4 h-4 text-amber-500" />
             <span>Manage Packages</span>
@@ -292,11 +316,10 @@ export default function AdminUmrahPackagesPage() {
                     <DropdownItem
                       key={filter.value}
                       onItemClick={() => handleSelectFilterOption(filter)}
-                      className={`flex w-full items-center rounded-lg px-3 py-2 text-xs font-medium text-left transition-colors duration-150 cursor-pointer ${
-                        selectedFilter.value === filter.value
-                          ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 font-semibold"
-                          : "text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-200"
-                      }`}
+                      className={`flex w-full items-center rounded-lg px-3 py-2 text-xs font-medium text-left transition-colors duration-150 cursor-pointer ${selectedFilter.value === filter.value
+                        ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 font-semibold"
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-gray-200"
+                        }`}
                     >
                       <span className="mr-2 w-4 shrink-0">
                         {selectedFilter.value === filter.value && (
@@ -320,7 +343,7 @@ export default function AdminUmrahPackagesPage() {
 
               <button
                 type="button"
-                onClick={() => loadUmrahBookings()}
+                onClick={() => loadUmrahBookings(true)}
                 disabled={isRefreshing}
                 className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-white flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
               >
@@ -423,13 +446,12 @@ export default function AdminUmrahPackagesPage() {
                           {/* Status Badge */}
                           <td className="px-5 py-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                                b.status === "CONFIRMED"
-                                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
-                                  : b.status === "PENDING"
-                                    ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
-                                    : "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
-                              }`}
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${b.status === "CONFIRMED"
+                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                                : b.status === "PENDING"
+                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                                  : "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
+                                }`}
                             >
                               {b.status || "CONFIRMED"}
                             </span>
@@ -509,11 +531,10 @@ export default function AdminUmrahPackagesPage() {
                   <button
                     key={p}
                     onClick={() => setPage(p)}
-                    className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border text-xs font-semibold transition-colors duration-150 cursor-pointer ${
-                      p === page
-                        ? "border-[#FF8B3D] bg-[#FF8B3D] text-white shadow-xs"
-                        : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.05]"
-                    }`}
+                    className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border text-xs font-semibold transition-colors duration-150 cursor-pointer ${p === page
+                      ? "border-[#FF8B3D] bg-[#FF8B3D] text-white shadow-xs"
+                      : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-white/[0.05]"
+                      }`}
                   >
                     {p}
                   </button>
@@ -632,11 +653,10 @@ export default function AdminUmrahPackagesPage() {
                 <button
                   type="button"
                   onClick={() => handleUpdateStatus(viewingBooking.id, "CONFIRMED")}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                    viewingBooking.status === "CONFIRMED"
-                      ? "bg-emerald-600 text-white ring-2 ring-emerald-400 ring-offset-2 scale-105 shadow-md"
-                      : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white dark:bg-emerald-500/20 dark:text-emerald-300"
-                  }`}
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${viewingBooking.status === "CONFIRMED"
+                    ? "bg-emerald-600 text-white ring-2 ring-emerald-400 ring-offset-2 scale-105 shadow-md"
+                    : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500 hover:text-white dark:bg-emerald-500/20 dark:text-emerald-300"
+                    }`}
                 >
                   <span className={`h-2 w-2 rounded-full ${viewingBooking.status === "CONFIRMED" ? "bg-white animate-pulse" : "bg-emerald-500"}`} />
                   Approve / Confirm Booking
@@ -645,11 +665,10 @@ export default function AdminUmrahPackagesPage() {
                 <button
                   type="button"
                   onClick={() => handleUpdateStatus(viewingBooking.id, "PENDING")}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                    viewingBooking.status === "PENDING"
-                      ? "bg-amber-600 text-white ring-2 ring-amber-400 ring-offset-2 scale-105 shadow-md"
-                      : "bg-amber-500/10 text-amber-600 hover:bg-amber-500 hover:text-white dark:bg-amber-500/20 dark:text-amber-300"
-                  }`}
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${viewingBooking.status === "PENDING"
+                    ? "bg-amber-600 text-white ring-2 ring-amber-400 ring-offset-2 scale-105 shadow-md"
+                    : "bg-amber-500/10 text-amber-600 hover:bg-amber-500 hover:text-white dark:bg-amber-500/20 dark:text-amber-300"
+                    }`}
                 >
                   <span className={`h-2 w-2 rounded-full ${viewingBooking.status === "PENDING" ? "bg-white animate-pulse" : "bg-amber-500"}`} />
                   Set Pending
@@ -658,11 +677,10 @@ export default function AdminUmrahPackagesPage() {
                 <button
                   type="button"
                   onClick={() => handleUpdateStatus(viewingBooking.id, "CANCELLED")}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                    viewingBooking.status === "CANCELLED"
-                      ? "bg-rose-600 text-white ring-2 ring-rose-400 ring-offset-2 scale-105 shadow-md"
-                      : "bg-rose-500/10 text-rose-600 hover:bg-rose-500 hover:text-white dark:bg-rose-500/20 dark:text-rose-300"
-                  }`}
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${viewingBooking.status === "CANCELLED"
+                    ? "bg-rose-600 text-white ring-2 ring-rose-400 ring-offset-2 scale-105 shadow-md"
+                    : "bg-rose-500/10 text-rose-600 hover:bg-rose-500 hover:text-white dark:bg-rose-500/20 dark:text-rose-300"
+                    }`}
                 >
                   <span className={`h-2 w-2 rounded-full ${viewingBooking.status === "CANCELLED" ? "bg-white animate-pulse" : "bg-rose-500"}`} />
                   Cancel Reservation
@@ -698,6 +716,9 @@ export default function AdminUmrahPackagesPage() {
         </div>
       )}
 
+      <Suspense fallback={null}>
+        <UmrahTabSync onSync={setActiveTab} />
+      </Suspense>
     </div>
   );
 }

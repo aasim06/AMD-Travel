@@ -3,13 +3,18 @@ import { getAmadeusToken, amadeusFetch, AMADEUS_BASE_URL } from "@/lib/amadeus";
 
 export const dynamic = "force-dynamic";
 
-// ── In-Memory Cache (5 Minutes) ───────────────────────────
+// ── Global In-Memory Cache (10 Minutes) ───────────────────
 interface CacheEntry {
   timestamp: number;
   data: any[];
 }
-const scheduleCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const globalScheduleCache = globalThis as unknown as {
+  __amdFlightScheduleCache?: Map<string, CacheEntry>;
+};
+const scheduleCache: Map<string, CacheEntry> =
+  globalScheduleCache.__amdFlightScheduleCache ?? new Map<string, CacheEntry>();
+globalScheduleCache.__amdFlightScheduleCache = scheduleCache;
+const CACHE_TTL_MS = 10 * 60 * 1000;
 
 // Carrier Dictionary & Meta
 const AIRLINE_MAP: Record<string, { name: string; color: string }> = {

@@ -48,18 +48,13 @@ export default function NotificationDropdown() {
   useEffect(() => {
     loadNotifications();
 
-    // Poll live notifications every 25 seconds
+    // Poll live notifications every 30 seconds
     const interval = setInterval(() => {
       loadNotifications();
-    }, 25000);
-
-    // Refresh when user returns to tab
-    const handleFocus = () => loadNotifications();
-    window.addEventListener("focus", handleFocus);
+    }, 30000);
 
     return () => {
       clearInterval(interval);
-      window.removeEventListener("focus", handleFocus);
     };
   }, []);
 

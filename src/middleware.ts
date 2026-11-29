@@ -4,11 +4,10 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // Protect all /admin routes except auth routes (/admin/signin, /admin/signup)
+  // Protect all /admin routes except auth route (/admin/signin)
   if (
     pathname.startsWith("/admin") &&
-    !pathname.startsWith("/admin/signin") &&
-    !pathname.startsWith("/admin/signup")
+    !pathname.startsWith("/admin/signin")
   ) {
     const adminSession = request.cookies.get("admin_session");
 

@@ -1,14 +1,31 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
+
+function invalidateBookingCaches() {
+  invalidateCache("admin_bookings:");
+  invalidateCache("admin_dashboard_stats:");
+  invalidateCache("admin_notifications");
+  invalidateCache("admin_travelers");
+}
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const typeParam = searchParams.get("type");
+    const typeParam = (searchParams.get("type") || "all").toLowerCase();
+    const forceRefresh = searchParams.get("refresh") === "true";
+    const cacheKey = `admin_bookings:${typeParam}`;
+
+    if (!forceRefresh) {
+      const cached = getCachedData<any[]>(cacheKey);
+      if (cached) {
+        return NextResponse.json({ success: true, data: cached });
+      }
+    }
 
     const whereCondition: any = {};
-    if (typeParam) {
-      whereCondition.type = typeParam.toLowerCase();
+    if (typeParam !== "all") {
+      whereCondition.type = typeParam;
     }
 
     const dbBookings = await prisma.booking.findMany({
@@ -22,6 +39,8 @@ export async function GET(req: Request) {
         createdAt: "desc",
       },
     });
+
+    setCachedData(cacheKey, dbBookings, 120);
 
     return NextResponse.json({
       success: true,
@@ -66,6 +85,7 @@ export async function POST(req: Request) {
       await prisma.passenger.deleteMany({ where: { bookingId: booking.id } });
       await prisma.payment.deleteMany({ where: { bookingId: booking.id } });
       await prisma.booking.delete({ where: { id: booking.id } });
+      invalidateBookingCaches();
 
       return NextResponse.json({
         success: true,
@@ -117,6 +137,8 @@ export async function PATCH(req: Request) {
         user: true,
       },
     });
+
+    invalidateBookingCaches();
 
     return NextResponse.json({
       success: true,
@@ -171,6 +193,7 @@ export async function DELETE(req: Request) {
     await prisma.passenger.deleteMany({ where: { bookingId: booking.id } });
     await prisma.payment.deleteMany({ where: { bookingId: booking.id } });
     await prisma.booking.delete({ where: { id: booking.id } });
+    invalidateBookingCaches();
 
     return NextResponse.json({
       success: true,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -8,13 +9,30 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const singleId = searchParams.get("id");
+    const forceRefresh = searchParams.get("refresh") === "true";
 
     if (singleId) {
+      const cacheKey = `admin_visa_detail:${singleId}`;
+      if (!forceRefresh) {
+        const cachedDetail = getCachedData<any>(cacheKey);
+        if (cachedDetail) {
+          return NextResponse.json({ success: true, data: cachedDetail });
+        }
+      }
       // Single Application view - fetch full details including documents
       const singleApp = await prisma.visaApplication.findUnique({
         where: { id: singleId },
       });
+      if (singleApp) setCachedData(cacheKey, singleApp, 45);
       return NextResponse.json({ success: true, data: singleApp });
+    }
+
+    const listCacheKey = "admin_visa_list";
+    if (!forceRefresh) {
+      const cachedList = getCachedData<any[]>(listCacheKey);
+      if (cachedList) {
+        return NextResponse.json({ success: true, data: cachedList });
+      }
     }
 
     // List view - fetch lightweight metadata fields (super fast < 50ms response)
@@ -50,6 +68,8 @@ export async function GET(req: Request) {
       orderBy: { createdAt: "desc" },
     });
 
+    setCachedData(listCacheKey, rawApps, 120);
+
     return NextResponse.json({ success: true, data: rawApps });
   } catch (error: any) {
     console.error("Failed to fetch admin visa applications:", error);
@@ -74,6 +94,10 @@ export async function PATCH(req: Request) {
       },
     });
 
+    invalidateCache("admin_visa");
+    invalidateCache("admin_dashboard_stats:");
+    invalidateCache("admin_notifications");
+
     return NextResponse.json({
       success: true,
       message: `Visa Application status updated to ${status}!`,
@@ -96,6 +120,10 @@ export async function DELETE(req: Request) {
     await prisma.visaApplication.delete({
       where: { id },
     });
+
+    invalidateCache("admin_visa");
+    invalidateCache("admin_dashboard_stats:");
+    invalidateCache("admin_notifications");
 
     return NextResponse.json({
       success: true,

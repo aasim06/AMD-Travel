@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { invalidateAdminCaches } from "@/lib/api-cache";
 import { sendCarBookingNotification } from "@/lib/emailService";
 import { sendCarBookingWhatsApp } from "@/lib/whatsappService";
 
@@ -143,6 +144,8 @@ export async function POST(req: Request) {
         payment: true,
       },
     });
+
+    invalidateAdminCaches();
 
     return NextResponse.json({
       success: true,

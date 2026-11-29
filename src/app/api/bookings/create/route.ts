@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { invalidateAdminCaches } from "@/lib/api-cache";
 import { sendPNRNotification } from "@/lib/emailService";
 import { sendFlightBookingWhatsApp } from "@/lib/whatsappService";
 
@@ -92,6 +93,8 @@ export async function POST(req: Request) {
         payment: true,
       },
     });
+
+    invalidateAdminCaches();
 
     const pName = customerName || (passengers[0] ? `${passengers[0].firstName} ${passengers[0].lastName}` : "Passenger");
 

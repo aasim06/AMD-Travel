@@ -12,7 +12,15 @@ const ReactApexChart = dynamic(() => import("react-apexcharts").then((mod) => mo
   ssr: false,
 });
 
-export default function RevenueChart() {
+export default function RevenueChart({
+  revenueData,
+  bookingsData,
+  subtitle = "Monthly performance overview",
+}: {
+  revenueData?: number[];
+  bookingsData?: number[];
+  subtitle?: string;
+}) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -87,12 +95,12 @@ export default function RevenueChart() {
 
   const series = [
     {
-      name: "Revenue ($)",
-      data: [12400, 15800, 21000, 18500, 24000, 29000, 31000, 28000, 34000, 42000, 39500, 45850],
+      name: "Revenue",
+      data: revenueData && revenueData.length === 12 ? revenueData : Array(12).fill(0),
     },
     {
       name: "Bookings",
-      data: [420, 580, 710, 650, 840, 990, 1050, 980, 1140, 1320, 1180, 1240],
+      data: bookingsData && bookingsData.length === 12 ? bookingsData : Array(12).fill(0),
     },
   ];
 
@@ -103,9 +111,9 @@ export default function RevenueChart() {
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold text-gray-800 dark:text-white/90">
-            Revenue & Booking Trends
+            Revenue &amp; Booking Trends
           </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Monthly performance overview</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>
         </div>
 
         <div className="relative inline-block">

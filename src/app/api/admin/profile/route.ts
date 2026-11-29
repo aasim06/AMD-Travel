@@ -24,11 +24,11 @@ export async function GET() {
 
     if (setting && setting.value) {
       const parsed = JSON.parse(setting.value);
-      setCachedData("admin_profile", parsed, 60);
+      setCachedData("admin_profile", parsed, 300);
       return NextResponse.json({ success: true, profile: parsed });
     }
 
-    setCachedData("admin_profile", DEFAULT_PROFILE, 60);
+    setCachedData("admin_profile", DEFAULT_PROFILE, 300);
     return NextResponse.json({ success: true, profile: DEFAULT_PROFILE });
   } catch (error) {
     console.error("GET /api/admin/profile error:", error);

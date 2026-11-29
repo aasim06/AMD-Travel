@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { clearClientCache, getClientCache, setClientCache } from "@/lib/client-admin-cache";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import DeleteConfirmModal from "../routes/DeleteConfirmModal";
@@ -15,7 +16,9 @@ const statusFilters = [
 ];
 
 export default function VisaApplicationsManager() {
-  const [applications, setApplications] = useState<any[]>([]);
+  const [applications, setApplications] = useState<any[]>(
+    () => getClientCache<any[]>("visa:list") || []
+  );
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [selectedFilter, setSelectedFilter] = useState(statusFilters[0]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -29,13 +32,14 @@ export default function VisaApplicationsManager() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
 
-  const loadApplications = async () => {
+  const loadApplications = async (forceRefresh = false) => {
     setIsRefreshing(true);
     try {
-      const res = await fetch("/api/admin/visa", { cache: "no-store" });
+      const res = await fetch(`/api/admin/visa${forceRefresh ? "?refresh=true" : ""}`);
       const json = await res.json();
       if (json?.data) {
         setApplications(json.data);
+        setClientCache("visa:list", json.data);
       }
     } catch (err) {
       console.error("Failed to load visa applications", err);
@@ -45,10 +49,7 @@ export default function VisaApplicationsManager() {
   };
 
   useEffect(() => {
-    loadApplications();
-    const handleFocus = () => loadApplications();
-    window.addEventListener("focus", handleFocus);
-    return () => window.removeEventListener("focus", handleFocus);
+    loadApplications(false);
   }, []);
 
   useEffect(() => {
@@ -78,6 +79,7 @@ export default function VisaApplicationsManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: upperStatus }),
       });
+      clearClientCache();
     } catch (err) {
       console.error("Failed to update visa status", err);
     }
@@ -269,7 +271,7 @@ export default function VisaApplicationsManager() {
 
           <button
             type="button"
-            onClick={() => loadApplications()}
+            onClick={() => loadApplications(true)}
             disabled={isRefreshing}
             className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:text-white flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
           >

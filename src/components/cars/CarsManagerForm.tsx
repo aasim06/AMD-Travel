@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { clearClientCache, getClientCache, setClientCache } from "@/lib/client-admin-cache";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import DeleteConfirmModal from "../routes/DeleteConfirmModal";
@@ -36,7 +37,9 @@ const fuelTypeOptions = [
 ];
 
 export default function CarsManagerForm() {
-  const [dbCars, setDbCars] = useState<any[]>([]);
+  const [dbCars, setDbCars] = useState<any[]>(
+    () => getClientCache<any[]>("cars:list") || []
+  );
   const [filterCategory, setFilterCategory] = useState<string>("ALL");
   const [selectedFilter, setSelectedFilter] = useState(carCategoryFilters[0]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -84,13 +87,14 @@ export default function CarsManagerForm() {
     }
   };
 
-  const loadDbCars = async () => {
+  const loadDbCars = async (forceRefresh = false) => {
     setIsRefreshing(true);
     try {
-      const res = await fetch("/api/admin/cars", { cache: "no-store" });
+      const res = await fetch(`/api/admin/cars${forceRefresh ? "?refresh=true" : ""}`);
       const json = await res.json();
       if (json?.data) {
         setDbCars(json.data);
+        setClientCache("cars:list", json.data);
       }
     } catch (err) {
       console.error("Failed to load cars", err);
@@ -100,7 +104,7 @@ export default function CarsManagerForm() {
   };
 
   useEffect(() => {
-    loadDbCars();
+    loadDbCars(false);
   }, []);
 
   useEffect(() => {
@@ -142,7 +146,8 @@ export default function CarsManagerForm() {
       setPricePerDay("");
       setOriginalPrice("");
       setShowAddModal(false);
-      loadDbCars();
+      clearClientCache();
+      loadDbCars(true);
     } catch (err) {
       console.error("Failed to create car:", err);
     } finally {
@@ -158,9 +163,10 @@ export default function CarsManagerForm() {
 
     try {
       await fetch(`/api/admin/cars?id=${id}`, { method: "DELETE" });
+      clearClientCache();
     } catch (err) {
       console.error("Failed to delete car:", err);
-      loadDbCars();
+      loadDbCars(true);
     }
   };
 
@@ -301,7 +307,7 @@ export default function CarsManagerForm() {
 
           <button
             type="button"
-            onClick={() => loadDbCars()}
+            onClick={() => loadDbCars(true)}
             disabled={isRefreshing}
             className="h-10 inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-xs font-normal text-gray-700 shadow-xs hover:bg-gray-50 hover:text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-white/90 dark:hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50"
           >

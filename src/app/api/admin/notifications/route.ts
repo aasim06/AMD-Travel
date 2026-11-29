@@ -161,8 +161,8 @@ export async function GET() {
     // Sort by createdAt descending
     notifications.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-    // Cache results for 10 seconds
-    setCachedData("admin_notifications", notifications, 10);
+    // Cache results for 30 seconds
+    setCachedData("admin_notifications", notifications, 30);
 
     return NextResponse.json({
       success: true,

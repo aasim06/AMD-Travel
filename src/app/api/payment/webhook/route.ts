@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
+import { invalidateAdminCaches } from "@/lib/api-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
             where: { transactionId: paymentIntent.id },
             data: { status: "PAID" },
           });
+          invalidateAdminCaches();
         }
         break;
       }
@@ -63,6 +65,7 @@ export async function POST(req: NextRequest) {
             where: { transactionId: paymentIntent.id },
             data: { status: "FAILED" },
           });
+          invalidateAdminCaches();
         }
         break;
       }
