@@ -48,10 +48,12 @@ export default function NotificationDropdown() {
   useEffect(() => {
     loadNotifications();
 
-    // Poll live notifications every 30 seconds
+    // Poll live notifications every 60s only while tab is visible
     const interval = setInterval(() => {
-      loadNotifications();
-    }, 30000);
+      if (document.visibilityState === "visible") {
+        loadNotifications();
+      }
+    }, 60000);
 
     return () => {
       clearInterval(interval);

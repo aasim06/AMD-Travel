@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Hero } from "@/components/home/hero";
-import { PublicLayout } from "@/components/layout/public-layout";
 import { CarBookingModal } from "@/components/cars/CarBookingModal";
 import {
   MapPin, Star, ArrowRight, MessageCircle, Filter,

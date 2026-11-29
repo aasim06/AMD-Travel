@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import { compressImageFile } from "@/lib/image-compress";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -206,41 +207,6 @@ function DateField({ label, required = false, value, onChange, placeholder, maxD
   );
 }
 
-function compressImage(file: File, maxWidth = 1000, maxHeight = 1000, quality = 0.7): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let width = img.width;
-        let height = img.height;
-
-        if (width > height) {
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          }
-        } else {
-          if (height > maxHeight) {
-            width = Math.round((width * maxHeight) / height);
-            height = maxHeight;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx?.drawImage(img, 0, 0, width, height);
-        const compressedBase64 = canvas.toDataURL("image/jpeg", quality);
-        resolve(compressedBase64);
-      };
-      img.src = e.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 function UploadBox({ label, required = false, optional = false, file, preview, onChange }: {
   label: string; required?: boolean; optional?: boolean;
   file: UploadedFile | null;
@@ -254,7 +220,7 @@ function UploadBox({ label, required = false, optional = false, file, preview, o
     if (!f) return;
     const isImage = f.type.startsWith("image/");
     if (isImage) {
-      const compressed = await compressImage(f, 1000, 1000, 0.7);
+      const compressed = await compressImageFile(f, { maxWidth: 1000, maxHeight: 1000, quality: 0.75 });
       onChange({ name: f.name, size: f.size }, compressed);
     } else {
       onChange({ name: f.name, size: f.size }, null);

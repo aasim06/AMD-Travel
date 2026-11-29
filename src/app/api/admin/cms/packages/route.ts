@@ -84,6 +84,7 @@ export async function POST(req: Request) {
     });
 
     invalidateCache("admin_packages");
+    invalidateCache("public_packages:");
     invalidateCache("admin_dashboard_stats:");
 
     return NextResponse.json({
@@ -110,6 +111,7 @@ export async function DELETE(req: Request) {
     });
 
     invalidateCache("admin_packages");
+    invalidateCache("public_packages:");
     invalidateCache("admin_dashboard_stats:");
 
     return NextResponse.json({

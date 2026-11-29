@@ -98,6 +98,7 @@ export interface FlightSearchResponse {
     carriers: Record<string, string>;
     aircraft: Record<string, string>;
     locations: Record<string, { cityCode: string; countryCode: string }>;
+    airportCountries?: Record<string, string>;
   };
 }
 

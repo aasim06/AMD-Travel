@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { clearClientCache, getClientCache, setClientCache } from "@/lib/client-admin-cache";
+import { compressImageFile } from "@/lib/image-compress";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import DeleteConfirmModal from "../routes/DeleteConfirmModal";
@@ -59,16 +60,11 @@ export default function UmrahPackagesForm() {
   const [newDescription, setNewDescription] = useState("");
   const [isAddingPkg, setIsAddingPkg] = useState(false);
 
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === "string") {
-          setNewImage(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      const compressed = await compressImageFile(file, { maxWidth: 960, maxHeight: 720, quality: 0.8 });
+      if (compressed) setNewImage(compressed);
     }
   };
 

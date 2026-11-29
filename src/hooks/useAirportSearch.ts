@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import { POPULAR_AIRPORTS, searchAirports, type AirportOption } from "@/lib/data/airportsData";
 
+const airportQueryCache = new Map<string, AirportOption[]>();
+
 export interface UseAirportSearchResult {
   results: AirportOption[];
   isLoading: boolean;
@@ -20,6 +22,15 @@ export function useAirportSearch(query: string, delay = 180): UseAirportSearchRe
     // If query is too short, reset to popular defaults (max 6)
     if (trimmed.length < 2) {
       setResults(POPULAR_AIRPORTS.slice(0, 6));
+      setIsLoading(false);
+      setError(null);
+      return;
+    }
+
+    const cacheKey = trimmed.toLowerCase();
+    const cached = airportQueryCache.get(cacheKey);
+    if (cached) {
+      setResults(cached.slice(0, 8));
       setIsLoading(false);
       setError(null);
       return;
@@ -48,6 +59,7 @@ export function useAirportSearch(query: string, delay = 180): UseAirportSearchRe
 
         const data: AirportOption[] = await res.json();
         if (data && data.length > 0) {
+          airportQueryCache.set(cacheKey, data);
           setResults(data.slice(0, 8));
         }
         setIsLoading(false);

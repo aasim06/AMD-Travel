@@ -72,6 +72,7 @@ export async function POST(req: Request) {
     });
 
     invalidateCache("admin_cars");
+    invalidateCache("public_cars:");
     invalidateCache("admin_dashboard_stats:");
 
     return NextResponse.json({
@@ -98,6 +99,7 @@ export async function DELETE(req: Request) {
     });
 
     invalidateCache("admin_cars");
+    invalidateCache("public_cars:");
     invalidateCache("admin_dashboard_stats:");
 
     return NextResponse.json({

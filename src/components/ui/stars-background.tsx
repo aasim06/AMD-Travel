@@ -1,53 +1,54 @@
 "use client";
 
 import * as React from "react";
-import {
-  type HTMLMotionProps,
-  motion,
-  useMotionValue,
-  useSpring,
-  type SpringOptions,
-  type Transition,
-} from "framer-motion";
 import { cn } from "@/lib/utils";
 
-type StarLayerProps = HTMLMotionProps<"div"> & {
+type StarLayerProps = React.ComponentProps<"div"> & {
   count?: number;
   size?: number;
-  transition?: Transition;
+  duration?: number;
   starColor?: string;
 };
 
 function generateStars(count: number, starColor: string) {
+  // Deterministic PRNG so SSR and client match cleanly with low paint cost
   const shadows: string[] = [];
+  let seed = count * 7919 + 104729;
+  const nextRand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
   for (let i = 0; i < count; i++) {
-    const x = Math.floor(Math.random() * 4000) - 2000;
-    const y = Math.floor(Math.random() * 4000) - 2000;
+    const x = Math.floor(nextRand() * 2400);
+    const y = Math.floor(nextRand() * 1200);
     shadows.push(`${x}px ${y}px ${starColor}`);
   }
   return shadows.join(", ");
 }
 
 function StarLayer({
-  count = 1000,
+  count = 60,
   size = 1,
-  transition = { repeat: Infinity, duration: 50, ease: "linear" },
+  duration = 90,
   starColor = "#fff",
   className,
+  style,
   ...props
 }: StarLayerProps) {
-  const [boxShadow, setBoxShadow] = React.useState<string>("");
-
-  React.useEffect(() => {
-    setBoxShadow(generateStars(count, starColor));
-  }, [count, starColor]);
+  const boxShadow = React.useMemo(
+    () => generateStars(Math.min(count, 80), starColor),
+    [count, starColor]
+  );
 
   return (
-    <motion.div
+    <div
       data-slot="star-layer"
-      animate={{ y: [0, -2000] }}
-      transition={transition}
-      className={cn("absolute top-0 left-0 w-full h-[2000px]", className)}
+      style={{
+        animation: `star-drift ${duration}s linear infinite`,
+        willChange: "transform",
+        ...style,
+      }}
+      className={cn("absolute top-0 left-0 w-full h-[1200px] pointer-events-none", className)}
       {...props}
     >
       <div
@@ -55,25 +56,24 @@ function StarLayer({
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          boxShadow: boxShadow,
+          boxShadow,
         }}
       />
       <div
-        className="absolute bg-transparent rounded-full top-[2000px]"
+        className="absolute bg-transparent rounded-full top-[1200px]"
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          boxShadow: boxShadow,
+          boxShadow,
         }}
       />
-    </motion.div>
+    </div>
   );
 }
 
 type StarsBackgroundProps = React.ComponentProps<"div"> & {
   factor?: number;
   speed?: number;
-  transition?: SpringOptions;
   starColor?: string;
   pointerEvents?: boolean;
 };
@@ -81,71 +81,26 @@ type StarsBackgroundProps = React.ComponentProps<"div"> & {
 function StarsBackground({
   children,
   className,
-  factor = 0.05,
-  speed = 50,
-  transition = { stiffness: 50, damping: 20 },
+  speed = 60,
   starColor = "#fff",
-  pointerEvents = true,
+  pointerEvents = false,
   ...props
 }: StarsBackgroundProps) {
-  const offsetX = useMotionValue(1);
-  const offsetY = useMotionValue(1);
-
-  const springX = useSpring(offsetX, transition);
-  const springY = useSpring(offsetY, transition);
-
-  const handleMouseMove = React.useCallback(
-    (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-      const centerX = window.innerWidth / 2;
-      const centerY = window.innerHeight / 2;
-      const newOffsetX = -(e.clientX - centerX) * factor;
-      const newOffsetY = -(e.clientY - centerY) * factor;
-      offsetX.set(newOffsetX);
-      offsetY.set(newOffsetY);
-    },
-    [offsetX, offsetY, factor]
-  );
-
   return (
     <div
       data-slot="stars-background"
-      className={cn("relative size-full overflow-hidden", className)}
-      onMouseMove={handleMouseMove}
+      className={cn(
+        "relative size-full overflow-hidden",
+        pointerEvents ? "pointer-events-auto" : "pointer-events-none",
+        className
+      )}
       {...props}
     >
-      <motion.div
-        style={{ x: springX, y: springY }}
-        className={cn("absolute inset-0 pointer-events-none", {
-          "pointer-events-auto": pointerEvents,
-        })}
-      >
-        <StarLayer
-          count={1000}
-          size={1}
-          transition={{ repeat: Infinity, duration: speed, ease: "linear" }}
-          starColor={starColor}
-        />
-        <StarLayer
-          count={400}
-          size={2}
-          transition={{
-            repeat: Infinity,
-            duration: speed * 2,
-            ease: "linear",
-          }}
-          starColor={starColor}
-        />
-        <StarLayer
-          count={200}
-          size={3}
-          transition={{
-            repeat: Infinity,
-            duration: speed * 3,
-            ease: "linear",
-          }}
-          starColor={starColor}
-        />
-      </motion.div>
+      <div className="absolute inset-0 pointer-events-none">
+        <StarLayer count={70} size={1} duration={speed} starColor={starColor} />
+        <StarLayer count={35} size={2} duration={speed * 1.8} starColor={starColor} />
+        <StarLayer count={15} size={2.5} duration={speed * 2.5} starColor={starColor} />
+      </div>
       {children}
     </div>
   );

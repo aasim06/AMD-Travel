@@ -50,10 +50,13 @@ const DEFAULT_CMS_SETTINGS = {
 
 // GET /api/admin/cms/settings
 export async function GET() {
+  const headers = {
+    "Cache-Control": "public, max-age=30, s-maxage=120, stale-while-revalidate=300",
+  };
   try {
     const cached = getCachedData<typeof DEFAULT_CMS_SETTINGS>("cms_settings");
     if (cached) {
-      return NextResponse.json({ success: true, settings: cached });
+      return NextResponse.json({ success: true, settings: cached }, { headers });
     }
 
     const setting = await prisma.systemSetting.findUnique({
@@ -64,11 +67,11 @@ export async function GET() {
       const parsed = JSON.parse(setting.value);
       const merged = { ...DEFAULT_CMS_SETTINGS, ...parsed };
       setCachedData("cms_settings", merged, 300);
-      return NextResponse.json({ success: true, settings: merged });
+      return NextResponse.json({ success: true, settings: merged }, { headers });
     }
 
     setCachedData("cms_settings", DEFAULT_CMS_SETTINGS, 300);
-    return NextResponse.json({ success: true, settings: DEFAULT_CMS_SETTINGS });
+    return NextResponse.json({ success: true, settings: DEFAULT_CMS_SETTINGS }, { headers });
   } catch (error) {
     console.error("GET /api/admin/cms/settings error:", error);
     return NextResponse.json({ success: true, settings: DEFAULT_CMS_SETTINGS });

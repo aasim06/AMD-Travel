@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { compressImageFile } from "@/lib/image-compress";
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -47,45 +48,11 @@ export default function EditProfileModal({
   if (!isOpen) return null;
 
   // Optimized HTML Canvas Avatar Resizer (Compresses photo to 250x250 px ~15KB thumbnail)
-  const handleAvatarFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-          const MAX_SIZE = 250;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > MAX_SIZE) {
-              height *= MAX_SIZE / width;
-              width = MAX_SIZE;
-            }
-          } else {
-            if (height > MAX_SIZE) {
-              width *= MAX_SIZE / height;
-              height = MAX_SIZE;
-            }
-          }
-
-          canvas.width = width;
-          canvas.height = height;
-
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-            setAvatar(dataUrl);
-          }
-        };
-        if (event.target?.result) {
-          img.src = event.target.result as string;
-        }
-      };
-      reader.readAsDataURL(file);
+      const compressed = await compressImageFile(file, { maxWidth: 250, maxHeight: 250, quality: 0.85 });
+      if (compressed) setAvatar(compressed);
     }
   };
 

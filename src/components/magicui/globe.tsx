@@ -110,14 +110,18 @@ export function Globe({ className, config }: GlobeProps) {
   const phiRef = useRef(0);
 
   useEffect(() => {
-    let width = 0;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    // Skip WebGL setup completely when container is hidden (e.g. mobile screens)
+    if (canvas.offsetParent === null) return;
+
+    let width = canvas.offsetWidth || 400;
     const onResize = () => {
       if (canvasRef.current) {
-        width = canvasRef.current.offsetWidth;
+        width = canvasRef.current.offsetWidth || 400;
       }
     };
     window.addEventListener("resize", onResize, { passive: true });
-    onResize();
 
     // Dynamically resolve --primary color (Hex, RGB, or HSL) from document root
     let primaryRgb: [number, number, number] = [0.97, 0.48, 0.1];
@@ -130,37 +134,52 @@ export function Globe({ className, config }: GlobeProps) {
       }
     }
 
-    let globe: ReturnType<typeof createGlobe> | null = null;
-    let animFrameId: number;
+    let globe: ReturnType<typeof createGlobe> | null = createGlobe(canvas, {
+      ...DEFAULT_CONFIG,
+      markerColor: primaryRgb,
+      arcColor: primaryRgb,
+      ...config,
+      width: width * 1.5,
+      height: width * 1.5,
+    });
 
-    if (canvasRef.current) {
-      globe = createGlobe(canvasRef.current, {
-        ...DEFAULT_CONFIG,
-        markerColor: primaryRgb,
-        arcColor: primaryRgb,
-        ...config,
-        width: (width || 400) * 1.5,
-        height: (width || 400) * 1.5,
-      });
+    let animFrameId: number | null = null;
+    let isVisible = true;
 
-      const loop = () => {
-        if (!pointerInteracting.current) {
-          phiRef.current += 0.004;
+    const loop = () => {
+      if (!isVisible) {
+        animFrameId = null;
+        return;
+      }
+      if (!pointerInteracting.current) {
+        phiRef.current += 0.004;
+      }
+      if (globe) {
+        globe.update({
+          phi: phiRef.current + pointerInteractionMovement.current,
+        });
+      }
+      animFrameId = requestAnimationFrame(loop);
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        if (isVisible && animFrameId === null) {
+          animFrameId = requestAnimationFrame(loop);
         }
-        if (globe) {
-          globe.update({
-            phi: phiRef.current + pointerInteractionMovement.current,
-          });
-        }
-        animFrameId = requestAnimationFrame(loop);
-      };
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(canvas);
 
-      loop();
-    }
+    animFrameId = requestAnimationFrame(loop);
 
     return () => {
-      if (animFrameId) cancelAnimationFrame(animFrameId);
+      observer.disconnect();
+      if (animFrameId !== null) cancelAnimationFrame(animFrameId);
       globe?.destroy();
+      globe = null;
       window.removeEventListener("resize", onResize);
     };
   }, [config]);

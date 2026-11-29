@@ -1,16 +1,21 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Car, Moon, FileText, Plane } from "lucide-react";
 import { FlightSearchForm, type CategoryKey } from "@/components/flight/search-form";
 import { Typewriter } from "@/components/ui/typewriter";
-import { Globe } from "@/components/magicui/globe";
 import { useCurrency } from "@/context/currency-context";
 import { StarsBackground } from "@/components/ui/stars-background";
 import { IataLogo } from "@/components/ui/iata-badge";
 import { NusukEmblem } from "@/components/ui/nusuk-badge";
 import { siteConfig } from "@/config/site";
+
+const Globe = dynamic(() => import("@/components/magicui/globe").then((m) => m.Globe), {
+  ssr: false,
+  loading: () => <div className="aspect-square w-full max-w-[380px] lg:max-w-[400px]" />,
+});
 
 const FLIGHTS_WORDS_EN = ["100s Of Airlines.", "Best Ticket Prices.", "Top Global Routes.", "Exclusive Flight Deals."];
 const FLIGHTS_WORDS_DE = ["100+ Fluggesellschaften.", "Beste Ticketpreise.", "Top Globale Routen.", "Exklusive Flugangebote."];

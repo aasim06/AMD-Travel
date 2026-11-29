@@ -5,6 +5,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAmadeusToken, amadeusFetch, amadeusPost } from "@/lib/amadeus";
 import type { FlightOffer, FlightSegment, Itinerary, TravelClass, Currency } from "@/types/flight";
 import { getEffectiveMarkupSettings } from "@/lib/markup-settings";
+import { getAirportCountryServer } from "@/lib/data/airportsData.server";
+
+function buildAirportCountriesMap(offers: FlightOffer[]): Record<string, string> {
+  const countries: Record<string, string> = {};
+  for (const offer of offers) {
+    for (const itin of offer.itineraries ?? []) {
+      for (const seg of itin.segments ?? []) {
+        for (const code of [seg.departure?.iataCode, seg.arrival?.iataCode]) {
+          if (code && !(code in countries)) {
+            const c = getAirportCountryServer(code);
+            if (c) countries[code] = c;
+          }
+        }
+      }
+    }
+  }
+  return countries;
+}
 
 // Force IPv4 resolution
 async function safeLookup(hostname: string): Promise<string> {
@@ -200,7 +218,7 @@ function generateMockFlights(
   return {
     data: offers,
     meta: { count: offers.length, currency, origin: origin.toUpperCase(), destination: destination.toUpperCase(), departureDate },
-    dictionaries: { carriers, aircraft, locations: {} },
+    dictionaries: { carriers, aircraft, locations: {}, airportCountries: buildAirportCountriesMap(offers) },
     _mock: true,
   };
 }
@@ -673,6 +691,7 @@ export async function POST(req: NextRequest) {
         carriers:  dicts.carriers  ?? {},
         aircraft:  dicts.aircraft  ?? {},
         locations: dicts.locations ?? {},
+        airportCountries: buildAirportCountriesMap(offers),
       },
     };
 

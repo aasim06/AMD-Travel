@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { AuthModal } from "@/components/auth/auth-modal";
-import AskAiDrawer from "@/components/ai/AskAiDrawer";
+
+const AuthModal = dynamic(() => import("@/components/auth/auth-modal").then((m) => m.AuthModal), { ssr: false });
+const AskAiDrawer = dynamic(() => import("@/components/ai/AskAiDrawer"), { ssr: false });
 import {
   Menu,
   X,
@@ -313,11 +315,13 @@ function UserPopover() {
         )}
       </div>
 
-      <AuthModal
-        open={authOpen}
-        onOpenChange={setAuthOpen}
-        defaultTab={authTab}
-      />
+      {authOpen && (
+        <AuthModal
+          open={authOpen}
+          onOpenChange={setAuthOpen}
+          defaultTab={authTab}
+        />
+      )}
     </>
   );
 }
@@ -538,7 +542,9 @@ export function Header() {
       </aside>
 
       {/* Kayak-Style AI Assistant Left Slide-Over Drawer */}
-      <AskAiDrawer isOpen={aiDrawerOpen} onClose={() => setAiDrawerOpen(false)} />
+      {aiDrawerOpen && (
+        <AskAiDrawer isOpen={aiDrawerOpen} onClose={() => setAiDrawerOpen(false)} />
+      )}
     </>
   );
 }

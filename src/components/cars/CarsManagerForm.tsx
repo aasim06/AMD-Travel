@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { clearClientCache, getClientCache, setClientCache } from "@/lib/client-admin-cache";
+import { compressImageFile } from "@/lib/image-compress";
 import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import DeleteConfirmModal from "../routes/DeleteConfirmModal";
@@ -74,16 +75,11 @@ export default function CarsManagerForm() {
   const [image, setImage] = useState("https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=800&q=80");
   const [isAdding, setIsAdding] = useState(false);
 
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === "string") {
-          setImage(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      const compressed = await compressImageFile(file, { maxWidth: 960, maxHeight: 720, quality: 0.8 });
+      if (compressed) setImage(compressed);
     }
   };
 

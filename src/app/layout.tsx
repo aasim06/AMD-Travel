@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter, Geist, Outfit } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
 import { CurrencyProvider } from "@/context/currency-context";
@@ -8,24 +8,7 @@ import { cn } from "@/lib/utils";
 import { MainLayoutWrapper } from "@/components/layout/main-layout-wrapper";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";
-import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
 import { DynamicFavicon } from "@/components/providers/dynamic-favicon";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
-
-const fontHeading = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-heading",
-  display: "swap",
-});
-
-const fontBody = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-body",
-  display: "swap",
-});
 
 const fontOutfit = Outfit({
   subsets: ["latin"],
@@ -76,7 +59,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable, fontOutfit.variable)} suppressHydrationWarning>
+    <html lang="en" className={cn("font-sans", fontOutfit.variable)} suppressHydrationWarning>
       <head>
         <link id="dynamic-theme-favicon" rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <script
@@ -87,7 +70,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${fontHeading.variable} ${fontBody.variable} ${fontOutfit.variable} font-outfit bg-background text-foreground antialiased overflow-x-hidden w-full max-w-full`}
+        className={`${fontOutfit.variable} font-outfit bg-background text-foreground antialiased overflow-x-hidden w-full max-w-full`}
       >
         <ThemeColorProvider>
           <DynamicFavicon />
@@ -100,9 +83,7 @@ export default function RootLayout({
                   shadow="0 0 10px hsl(var(--primary)), 0 0 5px hsl(var(--primary))"
                   showSpinner={false}
                 />
-                <SmoothScrollProvider>
-                  <MainLayoutWrapper>{children}</MainLayoutWrapper>
-                </SmoothScrollProvider>
+                <MainLayoutWrapper>{children}</MainLayoutWrapper>
               </CurrencyProvider>
             </SidebarProvider>
           </ThemeProvider>
