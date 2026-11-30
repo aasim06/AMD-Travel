@@ -30,10 +30,10 @@ export default function AdminLayout({
 
   useEffect(() => {
     setMounted(true);
-    const hasCookie = typeof document !== "undefined" && document.cookie.includes("admin_session=true");
-    const hasLocal = typeof window !== "undefined" && localStorage.getItem("admin_session") === "true";
+    const hasCookie =
+      typeof document !== "undefined" && document.cookie.includes("admin_session=true");
 
-    if (!hasCookie && !hasLocal) {
+    if (!hasCookie) {
       setIsAuthenticated(false);
       router.replace("/admin/signin");
     } else {

@@ -11,7 +11,8 @@ interface EditProfileModalProps {
     phone: string;
     role: string;
     avatar: string;
-  }) => void;
+    password?: string;
+  }) => Promise<{ success: boolean; message?: string } | void> | void;
   initialProfile: {
     name: string;
     email: string;
@@ -28,13 +29,14 @@ export default function EditProfileModal({
   initialProfile,
 }: EditProfileModalProps) {
   const [name, setName] = useState(initialProfile.name || "Musharaf Chowdhury");
-  const [email, setEmail] = useState(initialProfile.email || "admin@amdglobaltravel.com");
+  const [email, setEmail] = useState(initialProfile.email || "admin@amdglobal.com");
   const [phone, setPhone] = useState(initialProfile.phone || "+92 300 1234567");
   const [role, setRole] = useState(initialProfile.role || "Super Admin");
   const [avatar, setAvatar] = useState(initialProfile.avatar || "/images/user/owner.jpg");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
   useEffect(() => {
@@ -43,6 +45,10 @@ export default function EditProfileModal({
     setPhone(initialProfile.phone);
     setRole(initialProfile.role);
     setAvatar(initialProfile.avatar);
+    setPassword("");
+    setConfirmPassword("");
+    setErrorMsg("");
+    setSuccessMsg("");
   }, [initialProfile, isOpen]);
 
   if (!isOpen) return null;
@@ -56,29 +62,57 @@ export default function EditProfileModal({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password && password !== confirmPassword) {
-      alert("Passwords do not match!");
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    if (password && password.length < 6) {
+      setErrorMsg("New password must be at least 6 characters long.");
       return;
     }
+
+    if (password && password !== confirmPassword) {
+      setErrorMsg("Passwords do not match!");
+      return;
+    }
+
     setIsSaving(true);
 
     const updatedData = {
       name,
-      email,
+      email: email.trim().toLowerCase(),
       phone,
       role,
       avatar,
+      ...(password ? { password } : {}),
     };
 
-    onSave(updatedData);
-    setIsSaving(false);
-    setSuccessMsg("Profile updated & saved permanently!");
-    setTimeout(() => {
-      setSuccessMsg("");
-      onClose();
-    }, 800);
+    try {
+      const result = await onSave(updatedData);
+      if (result && result.success === false) {
+        setErrorMsg(result.message || "Failed to update profile.");
+        setIsSaving(false);
+        return;
+      }
+
+      setSuccessMsg(
+        result?.message ||
+          (password
+            ? "Profile & new password saved permanently!"
+            : "Profile updated & saved permanently!")
+      );
+      setPassword("");
+      setConfirmPassword("");
+      setIsSaving(false);
+      setTimeout(() => {
+        setSuccessMsg("");
+        onClose();
+      }, 900);
+    } catch {
+      setErrorMsg("Something went wrong while saving.");
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -106,7 +140,12 @@ export default function EditProfileModal({
           </button>
         </div>
 
-        {/* Success Alert Banner */}
+        {/* Error / Success Alert Banners */}
+        {errorMsg && (
+          <div className="mt-4 rounded-xl bg-rose-50 p-3 text-xs font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            {errorMsg}
+          </div>
+        )}
         {successMsg && (
           <div className="mt-4 rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
             <svg className="w-4 h-4 text-emerald-500" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">

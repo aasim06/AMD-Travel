@@ -28,7 +28,11 @@ export default function SignInForm() {
       const res = await fetch("/api/admin/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password: password.trim() }),
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+          rememberMe,
+        }),
       });
 
       const data = await res.json();
@@ -39,10 +43,10 @@ export default function SignInForm() {
         return;
       }
 
-      if (typeof window !== "undefined") {
-        localStorage.setItem("admin_session", "true");
-        const maxAge = rememberMe ? 604800 * 4 : 86400; // 30 days or 1 day
-        document.cookie = `admin_session=true; path=/; max-age=${maxAge}`;
+      if (typeof window !== "undefined" && data.user) {
+        try {
+          localStorage.setItem("admin_profile", JSON.stringify(data.user));
+        } catch {}
       }
 
       window.location.href = "/admin";
@@ -114,7 +118,7 @@ export default function SignInForm() {
                   required
                   autoComplete="off"
                   suppressHydrationWarning
-                  placeholder="admin@amdglobaltravel.com"
+                  placeholder="admin@amdglobal.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-200 bg-slate-50/70 text-slate-900 placeholder:text-slate-400 text-xs font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FF8B3D]/25 focus:border-[#FF8B3D] transition-all"

@@ -6,7 +6,7 @@ import EditProfileModal from "./EditProfileModal";
 
 const DEFAULT_PROFILE = {
   name: "Musharaf Chowdhury",
-  email: "admin@amdglobaltravel.com",
+  email: "admin@amdglobal.com",
   phone: "+92 300 1234567",
   role: "Super Admin",
   avatar: "/images/user/owner.jpg",
@@ -63,31 +63,41 @@ export default function UserDropdown() {
     setIsOpen(false);
   }
 
-  async function handleSaveProfile(updated: typeof DEFAULT_PROFILE) {
-    // ⚡ 0ms Instant Optimistic State Update
-    setProfile(updated);
+  async function handleSaveProfile(
+    updated: typeof DEFAULT_PROFILE & { password?: string }
+  ): Promise<{ success: boolean; message?: string }> {
     try {
-      localStorage.setItem("admin_profile", JSON.stringify(updated));
-      window.dispatchEvent(new CustomEvent("admin_profile_updated", { detail: updated }));
-      
-      // Save permanently to PostgreSQL Database
       const res = await fetch("/api/admin/profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated),
       });
       const data = await res.json();
-      if (data?.success && data.profile) {
+      if (!res.ok || !data?.success) {
+        return {
+          success: false,
+          message: data?.message || "Failed to update admin profile",
+        };
+      }
+
+      if (data.profile) {
         setProfile(data.profile);
         localStorage.setItem("admin_profile", JSON.stringify(data.profile));
+        window.dispatchEvent(
+          new CustomEvent("admin_profile_updated", { detail: data.profile })
+        );
       }
+
+      return { success: true, message: data.message };
     } catch (err) {
       console.error("Failed to save admin_profile to DB", err);
+      return { success: false, message: "Network error while saving profile." };
     }
   }
 
-  function handleSignOut() {
+  async function handleSignOut() {
     try {
+      await fetch("/api/admin/auth/logout", { method: "POST" }).catch(() => null);
       localStorage.removeItem("admin_session");
       document.cookie = "admin_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0";
     } catch {}

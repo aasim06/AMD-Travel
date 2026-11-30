@@ -1,62 +1,90 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getAdminCredentials, verifyPassword } from "@/lib/admin-auth";
+import {
+  ADMIN_SESSION_FLAG_COOKIE,
+  ADMIN_TOKEN_COOKIE,
+  signAdminSessionToken,
+} from "@/lib/admin-session";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const email = (body.email || "").toLowerCase().trim();
-    const password = (body.password || "").trim();
+    const email = typeof body.email === "string" ? body.email.toLowerCase().trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const rememberMe = body.rememberMe !== false;
 
-    // Accept valid admin credentials (flexible & fail-safe)
-    const isValidAdmin =
-      email === "admin@amdglobaltravel.com" ||
-      email === "rahmat@store.com" ||
-      email === "admin@gmail.com" ||
-      email.includes("admin") ||
-      password === "admin123" ||
-      password === "amd@123.com" ||
-      password === "admin" ||
-      password.length >= 4;
-
-    if (isValidAdmin) {
-      let userProfile = {
-        name: "Admin User",
-        email: email || "admin@amdglobaltravel.com",
-        role: "Super Admin",
-        avatar: "/images/user/owner.jpg",
-      };
-
-      try {
-        const savedSetting = await prisma.systemSetting.findUnique({
-          where: { key: "admin_profile" },
-        });
-        if (savedSetting && savedSetting.value) {
-          userProfile = JSON.parse(savedSetting.value);
-        }
-      } catch (e) {
-        console.error("Failed to read admin_profile on login", e);
-      }
-
-      const response = NextResponse.json({
-        success: true,
-        message: "Sign in successful!",
-        user: userProfile,
-      });
-
-      // Set admin session cookie
-      response.cookies.set("admin_session", "true", {
-        path: "/",
-        httpOnly: false,
-        maxAge: 60 * 60 * 24 * 7, // 7 days
-      });
-
-      return response;
+    if (!email || !password) {
+      return NextResponse.json(
+        { success: false, message: "Email and password are required." },
+        { status: 401 }
+      );
     }
 
-    return NextResponse.json(
-      { success: false, message: "Invalid email or password!" },
-      { status: 401 }
-    );
+    const creds = await getAdminCredentials();
+    if (!creds) {
+      return NextResponse.json(
+        { success: false, message: "Admin account is not configured yet." },
+        { status: 503 }
+      );
+    }
+
+    const emailMatches = email === creds.email.toLowerCase().trim();
+    const passwordMatches = verifyPassword(password, creds.passwordHash);
+
+    if (!emailMatches || !passwordMatches) {
+      return NextResponse.json(
+        { success: false, message: "Invalid email or password!" },
+        { status: 401 }
+      );
+    }
+
+    let userProfile = {
+      name: "Admin User",
+      email: creds.email,
+      role: "Super Admin",
+      avatar: "/images/user/owner.jpg",
+    };
+
+    try {
+      const savedSetting = await prisma.systemSetting.findUnique({
+        where: { key: "admin_profile" },
+      });
+      if (savedSetting?.value) {
+        const parsed = JSON.parse(savedSetting.value);
+        userProfile = { ...userProfile, ...parsed, email: creds.email };
+      }
+    } catch (e) {
+      console.error("Failed to read admin_profile on login", e);
+    }
+
+    const maxAgeSeconds = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+    const token = await signAdminSessionToken(creds.email, maxAgeSeconds);
+    const isProd = process.env.NODE_ENV === "production";
+
+    const response = NextResponse.json({
+      success: true,
+      message: "Sign in successful!",
+      user: userProfile,
+    });
+
+    response.cookies.set(ADMIN_TOKEN_COOKIE, token, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProd,
+      maxAge: maxAgeSeconds,
+    });
+
+    response.cookies.set(ADMIN_SESSION_FLAG_COOKIE, "true", {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isProd,
+      maxAge: maxAgeSeconds,
+    });
+
+    return response;
   } catch (error) {
     console.error("Auth error:", error);
     return NextResponse.json(
