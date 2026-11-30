@@ -3,9 +3,7 @@ import type { NextRequest } from "next/server";
 import {
   ADMIN_SESSION_FLAG_COOKIE,
   ADMIN_TOKEN_COOKIE,
-  hasEdgeSessionSecret,
   parseUnverifiedAdminToken,
-  verifyAdminSessionToken,
 } from "@/lib/admin-session";
 
 function isLoopbackHost(h?: string | null): boolean {
@@ -20,7 +18,6 @@ function isLoopbackHost(h?: string | null): boolean {
 
 function respondUnauthenticatedPage(request: NextRequest): NextResponse {
   const xfHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const xfProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
   const host = request.headers.get("host")?.split(",")[0]?.trim();
 
   const publicHost = !isLoopbackHost(xfHost)
@@ -29,10 +26,10 @@ function respondUnauthenticatedPage(request: NextRequest): NextResponse {
     ? host
     : null;
 
-  // Never redirect to a loopback/internal host (Apache cPanel passes localhost:3000);
-  // rewrite internally to /admin/signin so browser stays on its real origin.
+  // Always use HTTPS for public hosts (cPanel Apache internal hop often sets X-Forwarded-Proto: http)
+  // and fall back to internal rewrite for loopback hosts to avoid localhost redirects.
   const response = publicHost
-    ? NextResponse.redirect(`${xfProto}://${publicHost}/admin/signin`, 307)
+    ? NextResponse.redirect(`https://${publicHost}/admin/signin`, 307)
     : NextResponse.rewrite(new URL("/admin/signin", request.url));
 
   response.cookies.delete(ADMIN_TOKEN_COOKIE);
@@ -62,12 +59,13 @@ export async function middleware(request: NextRequest) {
   const isAdminApi = pathname.startsWith("/api/admin");
 
   if (isAdminPage || isAdminApi) {
+    // Edge checks token structure & expiration so missing/expired sessions stop here,
+    // while Node Server AdminLayout and requireAdminAuth() verify the full cryptographic HMAC signature
+    // using the exact same runtime environment as /api/admin/auth/login (preventing Edge vs PM2 env mismatches).
     const token = request.cookies.get(ADMIN_TOKEN_COOKIE)?.value;
-    const session = hasEdgeSessionSecret()
-      ? await verifyAdminSessionToken(token)
-      : parseUnverifiedAdminToken(token);
+    const tokenPayload = parseUnverifiedAdminToken(token);
 
-    if (!session) {
+    if (!tokenPayload) {
       if (isAdminApi) {
         return NextResponse.json(
           { success: false, message: "Unauthorized. Please sign in again." },
