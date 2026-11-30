@@ -9,6 +9,10 @@ function getSessionSecret(): string {
   );
 }
 
+export function hasEdgeSessionSecret(): boolean {
+  return Boolean(process.env.ADMIN_AUTH_SECRET || process.env.DATABASE_URL);
+}
+
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i++) {
@@ -26,6 +30,34 @@ function fromBase64Url(input: string): Uint8Array | null {
       out[i] = binary.charCodeAt(i);
     }
     return out;
+  } catch {
+    return null;
+  }
+}
+
+export function parseUnverifiedAdminToken(
+  token?: string | null
+): { email: string; exp: number } | null {
+  if (!token || typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+
+  const payloadBytes = fromBase64Url(parts[0]);
+  if (!payloadBytes) return null;
+
+  try {
+    const decoded = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
+      email?: unknown;
+      exp?: unknown;
+    };
+    if (
+      typeof decoded.email !== "string" ||
+      typeof decoded.exp !== "number" ||
+      decoded.exp <= Date.now()
+    ) {
+      return null;
+    }
+    return { email: decoded.email, exp: decoded.exp };
   } catch {
     return null;
   }
@@ -66,14 +98,11 @@ export async function signAdminSessionToken(
 export async function verifyAdminSessionToken(
   token?: string | null
 ): Promise<{ email: string; exp: number } | null> {
-  if (!token || typeof token !== "string") return null;
+  const decoded = parseUnverifiedAdminToken(token);
+  if (!decoded || !token) return null;
+
   const parts = token.split(".");
-  if (parts.length !== 2) return null;
-
-  const [payloadB64, sigB64] = parts;
-  if (!payloadB64 || !sigB64) return null;
-
-  const sigBytes = fromBase64Url(sigB64);
+  const sigBytes = fromBase64Url(parts[1]);
   if (!sigBytes) return null;
 
   try {
@@ -82,26 +111,9 @@ export async function verifyAdminSessionToken(
       "HMAC",
       key,
       sigBytes.buffer as ArrayBuffer,
-      new TextEncoder().encode(payloadB64)
+      new TextEncoder().encode(parts[0])
     );
-    if (!valid) return null;
-
-    const payloadBytes = fromBase64Url(payloadB64);
-    if (!payloadBytes) return null;
-
-    const decoded = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
-      email?: unknown;
-      exp?: unknown;
-    };
-    if (
-      typeof decoded.email !== "string" ||
-      typeof decoded.exp !== "number" ||
-      decoded.exp <= Date.now()
-    ) {
-      return null;
-    }
-
-    return { email: decoded.email, exp: decoded.exp };
+    return valid ? decoded : null;
   } catch {
     return null;
   }

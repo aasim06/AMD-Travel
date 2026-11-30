@@ -60,7 +60,8 @@ export async function POST(req: Request) {
 
     const maxAgeSeconds = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
     const token = await signAdminSessionToken(creds.email, maxAgeSeconds);
-    const isProd = process.env.NODE_ENV === "production";
+    const xfProto = req.headers.get("x-forwarded-proto") || "";
+    const isHttps = xfProto.includes("https") || req.url.startsWith("https://");
 
     const response = NextResponse.json({
       success: true,
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
       path: "/",
       httpOnly: true,
       sameSite: "lax",
-      secure: isProd,
+      secure: isHttps,
       maxAge: maxAgeSeconds,
     });
 
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
       path: "/",
       httpOnly: false,
       sameSite: "lax",
-      secure: isProd,
+      secure: isHttps,
       maxAge: maxAgeSeconds,
     });
 

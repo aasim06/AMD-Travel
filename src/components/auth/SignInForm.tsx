@@ -15,6 +15,9 @@ export default function SignInForm() {
 
   useEffect(() => {
     setMounted(true);
+    if (typeof window !== "undefined" && window.location.pathname !== "/admin/signin") {
+      window.history.replaceState(null, "", "/admin/signin");
+    }
   }, []);
 
   const handleSubmit = async (e?: React.FormEvent | React.MouseEvent) => {

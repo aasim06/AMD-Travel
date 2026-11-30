@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
 import { invalidateMarkupCache } from "@/lib/markup-settings";
+import { requireAdminAuth } from "@/lib/admin-auth";
 
 export async function GET(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const { searchParams } = new URL(req.url);
     const forceRefresh = searchParams.get("refresh") === "true";
@@ -50,6 +53,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const body = await req.json();
     const { markupType = "PERCENTAGE", markupValue = 5 } = body;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData } from "@/lib/api-cache";
+import { requireAdminAuth } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,8 @@ function getInitials(name: string): string {
 }
 
 export async function GET() {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const cached = getCachedData<any[]>("admin_notifications");
     if (cached) {

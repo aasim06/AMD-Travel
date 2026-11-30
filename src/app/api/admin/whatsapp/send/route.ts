@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendWhatsAppMessage, getWhatsAppGatewayState } from "@/lib/whatsappService";
+import { requireAdminAuth } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const body = await req.json();
     const { phone, message, customerName } = body;

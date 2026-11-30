@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
+import { requireAdminAuth } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const { searchParams } = new URL(req.url);
     const singleId = searchParams.get("id");
@@ -78,6 +81,8 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const body = await req.json();
     const { id, status, adminNotes } = body;
@@ -110,6 +115,8 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");

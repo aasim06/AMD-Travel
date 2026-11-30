@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import { ADMIN_SESSION_FLAG_COOKIE, ADMIN_TOKEN_COOKIE } from "@/lib/admin-session";
 
-export async function POST() {
+export async function POST(req: Request) {
   const response = NextResponse.json({ success: true, message: "Signed out" });
-  const isProd = process.env.NODE_ENV === "production";
+  const xfProto = req.headers.get("x-forwarded-proto") || "";
+  const isHttps = xfProto.includes("https") || req.url.startsWith("https://");
 
   response.cookies.set(ADMIN_TOKEN_COOKIE, "", {
     path: "/",
     httpOnly: true,
     sameSite: "lax",
-    secure: isProd,
+    secure: isHttps,
     maxAge: 0,
     expires: new Date(0),
   });
@@ -18,7 +19,7 @@ export async function POST() {
     path: "/",
     httpOnly: false,
     sameSite: "lax",
-    secure: isProd,
+    secure: isHttps,
     maxAge: 0,
     expires: new Date(0),
   });

@@ -1,5 +1,8 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { ADMIN_TOKEN_COOKIE, verifyAdminSessionToken } from "@/lib/admin-session";
 
 export const ADMIN_CREDENTIALS_KEY = "admin_credentials";
 
@@ -97,4 +100,21 @@ export async function saveAdminCredentials(
       value: valueString,
     },
   });
+}
+
+/**
+ * Node.js runtime guard for /api/admin/* route handlers.
+ * Always verifies full HMAC signature against runtime env secrets.
+ */
+export async function requireAdminAuth(): Promise<NextResponse | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_TOKEN_COOKIE)?.value;
+  const session = await verifyAdminSessionToken(token);
+  if (!session) {
+    return NextResponse.json(
+      { success: false, message: "Unauthorized. Please sign in again." },
+      { status: 401 }
+    );
+  }
+  return null;
 }

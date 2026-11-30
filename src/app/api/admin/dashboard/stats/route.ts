@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData } from "@/lib/api-cache";
+import { requireAdminAuth } from "@/lib/admin-auth";
 import type {
   DashboardActionItem,
   DashboardMetricCard,
@@ -64,6 +65,8 @@ function getModuleLabel(type: string): string {
 }
 
 export async function GET(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const { searchParams } = new URL(req.url);
     const activeModule = parseModule(searchParams.get("module"));

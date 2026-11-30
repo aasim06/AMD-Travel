@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
+import { requireAdminAuth } from "@/lib/admin-auth";
 
 function invalidateBookingCaches() {
   invalidateCache("admin_bookings:");
@@ -10,6 +11,8 @@ function invalidateBookingCaches() {
 }
 
 export async function GET(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const { searchParams } = new URL(req.url);
     const typeParam = (searchParams.get("type") || "all").toLowerCase();
@@ -56,6 +59,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const body = await req.json();
 
@@ -106,6 +111,8 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const body = await req.json();
     const { id, status } = body;
@@ -152,6 +159,8 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const { searchParams } = new URL(req.url);
     let id = searchParams.get("id") || searchParams.get("pnr");

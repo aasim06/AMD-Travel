@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
+import { requireAdminAuth } from "@/lib/admin-auth";
 
 const DEFAULT_CMS_SETTINGS = {
   // Global Theme Color
@@ -80,6 +81,8 @@ export async function GET() {
 
 // POST /api/admin/cms/settings
 export async function POST(req: Request) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const body = await req.json();
     const updatedSettings = { ...DEFAULT_CMS_SETTINGS, ...body };

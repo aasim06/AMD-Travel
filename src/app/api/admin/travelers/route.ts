@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
+import { requireAdminAuth } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ function getInitials(name: string) {
 }
 
 export async function GET(req: NextRequest) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const forceRefresh = req.nextUrl.searchParams.get("refresh") === "true";
     const cacheKey = "admin_travelers_list";
@@ -97,6 +100,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
   try {
     const body = await req.json();
     const { name, email, phone, passportNumber, nationality, totalBookings, totalSpent } = body;

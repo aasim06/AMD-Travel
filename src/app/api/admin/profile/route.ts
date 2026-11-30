@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCachedData, setCachedData, invalidateCache } from "@/lib/api-cache";
-import { saveAdminCredentials } from "@/lib/admin-auth";
+import { requireAdminAuth, saveAdminCredentials } from "@/lib/admin-auth";
 import {
   ADMIN_SESSION_FLAG_COOKIE,
   ADMIN_TOKEN_COOKIE,
   signAdminSessionToken,
-  verifyAdminSessionToken,
 } from "@/lib/admin-session";
 
 const DEFAULT_PROFILE = {
@@ -19,6 +18,9 @@ const DEFAULT_PROFILE = {
 
 // GET /api/admin/profile
 export async function GET() {
+  const unauthorized = await requireAdminAuth();
+  if (unauthorized) return unauthorized;
+
   try {
     const cached = getCachedData<typeof DEFAULT_PROFILE>("admin_profile");
     if (cached) {
@@ -46,14 +48,8 @@ export async function GET() {
 // POST /api/admin/profile
 export async function POST(req: NextRequest) {
   try {
-    const token = req.cookies.get(ADMIN_TOKEN_COOKIE)?.value;
-    const session = await verifyAdminSessionToken(token);
-    if (!session) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+    const unauthorized = await requireAdminAuth();
+    if (unauthorized) return unauthorized;
 
     const body = await req.json();
     const newPassword = typeof body.password === "string" ? body.password : "";
@@ -109,13 +105,14 @@ export async function POST(req: NextRequest) {
     // Keep signed session aligned with the updated admin email
     const maxAgeSeconds = 60 * 60 * 24 * 30;
     const refreshedToken = await signAdminSessionToken(normalizedEmail, maxAgeSeconds);
-    const isProd = process.env.NODE_ENV === "production";
+    const xfProto = req.headers.get("x-forwarded-proto") || "";
+    const isHttps = xfProto.includes("https") || req.url.startsWith("https://");
 
     response.cookies.set(ADMIN_TOKEN_COOKIE, refreshedToken, {
       path: "/",
       httpOnly: true,
       sameSite: "lax",
-      secure: isProd,
+      secure: isHttps,
       maxAge: maxAgeSeconds,
     });
 
@@ -123,7 +120,7 @@ export async function POST(req: NextRequest) {
       path: "/",
       httpOnly: false,
       sameSite: "lax",
-      secure: isProd,
+      secure: isHttps,
       maxAge: maxAgeSeconds,
     });
 
